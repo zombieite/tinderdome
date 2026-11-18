@@ -26,8 +26,10 @@ Route::view('/heads-will-rock-a-chronicle-of-postapocalyptic-mayhem/chapter-5-am
 Route::view('/heads-will-rock-a-chronicle-of-postapocalyptic-mayhem/chapter-6-norwood',      'heads-will-rock-6');
 Route::view('/heads-will-rock-a-chronicle-of-postapocalyptic-mayhem/chapter-7-denouement',   'heads-will-rock-7');
 
-// Visible to logged in only 
-Auth::routes();
+// Authentication routes. Password resets are handled manually by the site owner.
+Auth::routes(['reset' => false]);
+
+// Visible to logged in users only
 Route::get( '/match-me',                              'App\Http\Controllers\MatchController@match_me'                )->middleware('auth');
 Route::get( '/hunt',                                  'App\Http\Controllers\HuntController@hunt'                     )->middleware('auth');
 Route::get( '/admin-match',                           'App\Http\Controllers\AdminMatchController@admin_match'        )->middleware('auth');
