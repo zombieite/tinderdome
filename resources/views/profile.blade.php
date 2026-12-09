@@ -60,8 +60,7 @@
 <br><br>
 @for ($i = 1; $i <= $number_photos; $i++)
 	@php
-		$photo_url = $logged_in_user ? "/profile-photo/$profile_id/$i" : "/uploads/image-$profile_id-$i.jpg";
-		$photo_url .= $image_query_string;
+		$photo_url = "/profile-photo/$profile_id/$i" . $image_query_string;
 	@endphp
 	<a target="_blank" href="{{ $photo_url }}"><img src="{{ $photo_url }}" style="max-width:100%;"></a>
 @endfor
