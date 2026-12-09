@@ -98,7 +98,7 @@ sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keyc
 apachectl configtest
 brew services restart httpd
 # http://localhost/ should redirect to https, accept browser warnings and proceed
-rsync -rv --size-only /Users/$USER/Desktop/server/uploads/ /opt/homebrew/var/www/tinderdome/public/uploads/
+rsync -rv --size-only /Users/$USER/Desktop/server/profile-photos/ /opt/homebrew/var/www/tinderdome/profile-photos/
 cd /Users/$USER/Desktop/local/web/
 alias sync='rsync -rv --exclude=".*" /Users/$USER/Desktop/local/web/tinderdome/ /opt/homebrew/var/www/tinderdome/'
 sync
