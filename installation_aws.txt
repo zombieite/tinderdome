@@ -165,9 +165,9 @@ sudo chown -R ec2-user:apache /var/www/html/tinderdome && sudo find /var/www/htm
 cd /var/www/html/tinderdome && composer require laravel/ui
 cd /var/www/html/tinderdome && composer install --no-dev --optimize-autoloader && php artisan optimize:clear
 # http://youareawaited.com should show YAA homepage
-# Send over all image uploads
-rsync -rv --size-only ~/Desktop/server/uploads/ ec2-user@youareawaited.com:/var/www/html/tinderdome/public/uploads/
-sudo chown -R ec2-user:apache /var/www/html/tinderdome/public/uploads && sudo find /var/www/html/tinderdome/public/uploads -type d -exec chmod 2775 {} \; && sudo find /var/www/html/tinderdome/public/uploads -type f -exec chmod 664 {} \; && sudo restorecon -RFv /var/www/html/tinderdome/public/uploads >/dev/null 2>&1 || true
+# Send over all profile photos 
+rsync -rv --size-only ~/Desktop/server/profile-photos/ ec2-user@youareawaited.com:/var/www/html/tinderdome/profile-photos/
+sudo chown -R ec2-user:apache /var/www/html/tinderdome/profile-photos && sudo find /var/www/html/tinderdome/profile-photos -type d -exec chmod 2775 {} \; && sudo find /var/www/html/tinderdome/profile-photos -type f -exec chmod 664 {} \; && sudo restorecon -RFv /var/www/html/tinderdome/profile-photos >/dev/null 2>&1 || true
 rsync -rv --size-only ~/Desktop/local/web/tinderdome/public/images/stories/ ec2-user@youareawaited.com:/var/www/html/tinderdome/public/stories/
 # Set up some old fashioned stuff I haven't bothered to update
 cd /var/www/html/tinderdome && composer remove intervention/image-laravel --no-scripts && composer require intervention/image:^2.7 --no-scripts && php artisan optimize:clear
