@@ -5,7 +5,10 @@
                 <div class=" profile_search_block ">
                     <div style="display:inline-block;">
                         @if ($comment->user_number_photos)
-                            <a href="/profile/{{ $comment->commenting_user_id }}/{{ $comment->commenting_user_wasteland_name_hyphenated }}"><img src="/uploads/image-{{ $comment->commenting_user_id }}-1.jpg" style="height:50px;"></a>
+                            @php
+                                $photo_url = $logged_in_user ? "/profile-photo/{$comment->commenting_user_id}/1" : "/uploads/image-{$comment->commenting_user_id}-1.jpg";
+                            @endphp
+                            <a href="/profile/{{ $comment->commenting_user_id }}/{{ $comment->commenting_user_wasteland_name_hyphenated }}"><img src="{{ $photo_url }}" style="height:50px;"></a>
                         @endif
                     </div>
                     <div style="display:inline-block;">
@@ -26,7 +29,7 @@
                 <div class=" profile_search_block ">
                     <div style="display:inline-block;">
                         @if ($comment->user_number_photos)
-                            <a href="/profile/{{ $comment->commenting_user_id }}/{{ $comment->commenting_user_wasteland_name_hyphenated }}"><img src="/uploads/image-{{ $comment->commenting_user_id }}-1.jpg" style="height:50px;"></a>
+                            <a href="/profile/{{ $comment->commenting_user_id }}/{{ $comment->commenting_user_wasteland_name_hyphenated }}"><img src="/profile-photo/{{ $comment->commenting_user_id }}/1" style="height:50px;"></a>
                         @endif
                     </div>
                     <div style="display:inline-block;">

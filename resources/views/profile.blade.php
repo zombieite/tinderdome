@@ -59,7 +59,11 @@
 @endif
 <br><br>
 @for ($i = 1; $i <= $number_photos; $i++)
-	<a target="_blank" href="/uploads/image-{{ $profile_id }}-{{ $i }}.jpg{{ $image_query_string }}"><img src="/uploads/image-{{ $profile_id }}-{{ $i }}.jpg{{ $image_query_string }}" style="max-width:100%;"></a>
+	@php
+		$photo_url = $logged_in_user ? "/profile-photo/$profile_id/$i" : "/uploads/image-$profile_id-$i.jpg";
+		$photo_url .= $image_query_string;
+	@endphp
+	<a target="_blank" href="{{ $photo_url }}"><img src="{{ $photo_url }}" style="max-width:100%;"></a>
 @endfor
 
 @if ($we_know_each_other)

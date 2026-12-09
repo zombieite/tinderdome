@@ -1,5 +1,5 @@
 <div class="mission_match_bright">
-@if ($number_photos) <a href="{{ $url }}"><img src="/uploads/image-{{ $user_id }}-1.jpg" style="height:100px;"></a><br> @endif
+@if ($number_photos) <a href="{{ $url }}"><img src="/profile-photo/{{ $user_id }}/1" style="height:100px;"></a><br> @endif
 @if ($bounty_hunt)
 Hunt down
 @else
