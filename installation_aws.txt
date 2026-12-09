@@ -131,7 +131,7 @@ PHP"
 cd /var/www/html/tinderdome && php artisan optimize:clear
 # Check URL https://youareawaited.com/img-test
 ######################################################################################
-# Images at /var/www/html/tinderdome/public/uploads ##################################
+# Private profile photos at /var/www/html/tinderdome/profile-photos ##################
 # Laravel error log at /var/www/html/tinderdome/storage/logs/laravel.log #############
 # Access mysql: mysql -u tinderdome -p ###############################################
 ######################################################################################
@@ -165,9 +165,18 @@ sudo chown -R ec2-user:apache /var/www/html/tinderdome && sudo find /var/www/htm
 cd /var/www/html/tinderdome && composer require laravel/ui
 cd /var/www/html/tinderdome && composer install --no-dev --optimize-autoloader && php artisan optimize:clear
 # http://youareawaited.com should show YAA homepage
-# Send over all profile photos 
+# On EC2, create the private directory even if there are no photos to restore.
+sudo install -d -o ec2-user -g apache -m 2770 /var/www/html/tinderdome/profile-photos
+# From the home machine, restore the photos if you have a backup.
 rsync -rv --size-only ~/Desktop/server/profile-photos/ ec2-user@youareawaited.com:/var/www/html/tinderdome/profile-photos/
-sudo chown -R ec2-user:apache /var/www/html/tinderdome/profile-photos && sudo find /var/www/html/tinderdome/profile-photos -type d -exec chmod 2775 {} \; && sudo find /var/www/html/tinderdome/profile-photos -type f -exec chmod 664 {} \; && sudo restorecon -RFv /var/www/html/tinderdome/profile-photos >/dev/null 2>&1 || true
+# Back on EC2, let the apache PHP-FPM workers write photos.
+sudo chown -R ec2-user:apache /var/www/html/tinderdome/profile-photos
+sudo find /var/www/html/tinderdome/profile-photos -type d -exec chmod 2770 {} +
+sudo find /var/www/html/tinderdome/profile-photos -type f -exec chmod 0660 {} +
+# Set a persistent SELinux label. If this exact rule already exists, use -m instead of -a.
+sudo semanage fcontext -a -t httpd_sys_rw_content_t '/var/www/html/tinderdome/profile-photos(/.*)?'
+sudo restorecon -R /var/www/html/tinderdome/profile-photos
+# From the home machine, restore the public story images.
 rsync -rv --size-only ~/Desktop/local/web/tinderdome/public/images/stories/ ec2-user@youareawaited.com:/var/www/html/tinderdome/public/stories/
 # Set up some old fashioned stuff I haven't bothered to update
 cd /var/www/html/tinderdome && composer remove intervention/image-laravel --no-scripts && composer require intervention/image:^2.7 --no-scripts && php artisan optimize:clear
