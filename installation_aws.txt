@@ -35,7 +35,8 @@ sudo dnf install -y mariadb105-server && sudo systemctl enable --now mariadb && 
 # Y to disallow remote root login
 # Y to remove test database
 # Y to reload privilege tables
-# Change password below
+# Change password below. The full database grant is temporary for migrations and the initial restore.
+# Reduce it to CRUD after the restore, before putting the site into service (see below).
 sudo mariadb -u root -p -e "CREATE DATABASE tinderdome CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER tinderdome@'localhost' IDENTIFIED BY 'password'; GRANT ALL PRIVILEGES ON tinderdome.* TO tinderdome@'localhost'; FLUSH PRIVILEGES; SHOW DATABASES; SELECT user,host FROM mysql.user;"
 echo "<?php phpinfo(); ?>" | sudo tee /var/www/html/info.php >/dev/null && sudo chown root:root /var/www/html/info.php && sudo chmod 644 /var/www/html/info.php && sudo systemctl reload httpd
 sudo dnf install -y php-fpm && sudo systemctl enable --now php-fpm && sudo systemctl status php-fpm --no-pager && sudo systemctl reload httpd
@@ -140,6 +141,10 @@ mkdir mysqldumps
 scp ~/Desktop/server/mysqldumps/mysqldump.sql ec2-user@youareawaited.com:~/mysqldumps/mysqldump.initial.sql
 server
 mysql -utinderdome -p tinderdome < /home/ec2-user/mysqldumps/mysqldump.initial.sql
+# After the schema is ready (skip the import on a fresh install with no dump),
+# replace the temporary database grant before putting the site into service.
+sudo mariadb -u root -p -e "REVOKE ALL PRIVILEGES ON tinderdome.* FROM 'tinderdome'@'localhost'; GRANT SELECT, INSERT, UPDATE, DELETE ON tinderdome.* TO 'tinderdome'@'localhost';"
+# Future schema changes and full restores need a database administrator account.
 ######################################################################################
 # Mysql backups are at /home/ec2-user/mysqldumps/ ####################################
 ######################################################################################
