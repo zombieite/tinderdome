@@ -22,6 +22,28 @@ class Util {
         return self::user_id_as_integer($user_id) === self::SITE_OWNER_USER_ID;
     }
 
+    public static function profile_visibility($profile_id, $viewer, $viewing_as_id = null) {
+        if (self::is_site_owner($profile_id)) {
+            return 'visible';
+        }
+
+        if (!$viewer) {
+            return 'hidden';
+        }
+
+        if ($profile_id != $viewer->id && !$viewer->number_photos) {
+            return 'upload_required';
+        }
+
+        $viewing_as_id = $viewing_as_id ?? $viewer->id;
+        if ($profile_id == $viewing_as_id) {
+            return 'visible';
+        }
+
+        $blocked = DB::select('select 1 from choose where chooser_id = ? and chosen_id = ? and choice = 0 limit 1', [$profile_id, $viewing_as_id]);
+        return $blocked ? 'hidden' : 'visible';
+    }
+
     public static function is_reserved_test_id($user_id) {
         $user_id = self::user_id_as_integer($user_id);
         return $user_id !== null && $user_id <= self::MAX_RESERVED_TEST_USER_ID;

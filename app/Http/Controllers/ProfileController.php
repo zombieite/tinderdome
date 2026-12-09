@@ -30,13 +30,17 @@ class ProfileController extends Controller
         $logged_in_user          = Auth::user();
         $logged_in_user_id       = Auth::id();
 
-        if (!\App\Util::is_site_owner($profile_id) && !$logged_in_user->number_photos && $profile_id != $logged_in_user_id) {
-            return redirect('/image/upload');
-        }
-
         if (\App\Util::is_site_owner($logged_in_user_id) && isset($_GET['masquerade'])) {
             $logged_in_user_id = $_GET['masquerade']+0;
             Log::debug("Masquerading as $logged_in_user_id");
+        }
+
+        $visibility = Util::profile_visibility($profile_id, $logged_in_user, $logged_in_user_id);
+        if ($visibility === 'upload_required') {
+            return redirect('/image/upload');
+        }
+        if ($visibility !== 'visible') {
+            abort(404);
         }
 
         $wasteland_name = $profile->name;
@@ -135,16 +139,6 @@ class ProfileController extends Controller
             if ($logged_in_user_id == $profile_id) {
                 $is_me = true;
                 $image_query_string = '?t=' . time();
-            } else {
-                // If they're trying to look at someone who is not Firebird
-                if (!\App\Util::is_site_owner($profile_id)) {
-                    // Make sure the person they're trying to look at hasn't said no to them
-                    $they_said_no = DB::select('select * from choose where chooser_id=? and chosen_id=? and choice=0', [$profile_id, $logged_in_user_id]);
-                    if ($they_said_no) {
-                        //Log::debug('They said no');
-                        abort(404);
-                    }
-                }
             }
 
             // Figure out if we should share this user's email with a mutual favorite

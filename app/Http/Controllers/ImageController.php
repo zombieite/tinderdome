@@ -12,6 +12,26 @@ use Log;
 
 class ImageController extends Controller
 {
+	public function showProfilePhoto($profile_id, $photo_number) {
+		if (Util::profile_visibility($profile_id, Auth::user()) !== 'visible') {
+			abort(404);
+		}
+
+		$profile = User::find($profile_id);
+		if (!$profile || $photo_number > $profile->number_photos) {
+			abort(404);
+		}
+
+		$path = base_path("profile-photos/image-$profile_id-$photo_number.jpg");
+		if (!is_file($path) || !is_readable($path)) {
+			abort(404);
+		}
+
+		$response = response()->file($path, ['Content-Type' => 'image/jpeg']);
+		$response->headers->set('Cache-Control', 'private, no-store');
+		return $response;
+	}
+
 	public function upload() {
 		$profile    = Auth::user();
 		$profile_id = Auth::id();
