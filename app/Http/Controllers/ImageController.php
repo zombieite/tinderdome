@@ -22,7 +22,7 @@ class ImageController extends Controller
 			abort(404);
 		}
 
-		$path = base_path("profile-photos/image-$profile_id-$photo_number.jpg");
+		$path = Util::profile_photo_path($profile_id, $photo_number);
 		if (!is_file($path) || !is_readable($path)) {
 			abort(404);
 		}
@@ -52,8 +52,11 @@ class ImageController extends Controller
 		$max_filesize              = $max_filesize_mb * 1024 * 1024;
 
 		if (isset($_POST['delete'])) {
-			\App\Util::delete_user_photos($profile_id);
-			$number_photos = 0;
+			if (Util::delete_user_photos($profile_id)) {
+				$number_photos = 0;
+			} else {
+				$errors = 'Could not delete all your photos. Please try again.';
+			}
 		} elseif (isset($_POST['upload'])) {
 			if (isset($_FILES["image"])) {
 				$uploaded_file = $_FILES["image"]['tmp_name'];
@@ -68,16 +71,16 @@ class ImageController extends Controller
 							} else {
 								$image_number = 1;
 							}
-						} elseif (($image_number < 1) || ($image_number > $number_photos)) {
+						} elseif (!is_string($image_number) || !ctype_digit($image_number) || $image_number < 1 || $image_number > $number_photos) {
 							$image_number = 1;
 						}
-						$destination = getenv("DOCUMENT_ROOT") . "/uploads/image-$profile_id-$image_number.jpg";
+						$destination = Util::profile_photo_path($profile_id, (int) $image_number);
 						$size = filesize($uploaded_file);
 						if ($size > $max_filesize) {
 							$errors .= 'Image file is too large. Please <a href="https://duckduckgo.com/?q=online+image+resizer">resize it</a> and retry.';
 						} else {
 							try {
-								// Decode the temporary upload before writing anything into the public directory.
+								// Decode the temporary upload before saving the profile photo.
 								$img = \Intervention\Image\ImageManagerStatic::make($uploaded_file);
 								$img->orientate();
 								$img->heighten($image_height);
@@ -91,8 +94,8 @@ class ImageController extends Controller
 									$number_photos++;
 								}
 							} catch (\Throwable $e) {
-								$errors = 'The uploaded file is not a valid image.';
-								Log::warning('Invalid image upload', [
+								$errors = 'Could not save the uploaded image. Please try again with a valid image file.';
+								Log::warning('Could not save profile photo', [
 									'user_id' => $profile_id,
 									'error' => $e->getMessage(),
 								]);
@@ -115,8 +118,6 @@ class ImageController extends Controller
 			}
 		}
 
-		$time = time();
-
 		$new_user = false;
 		if (isset($_GET['new_user'])) {
 			$new_user = true;
@@ -129,7 +130,6 @@ class ImageController extends Controller
 			'number_photos'             => $number_photos,
 			'errors'                    => $errors,
 			'max_filesize_mb'           => $max_filesize_mb,
-			'time'                      => $time,
 			'new_user'                  => $new_user,
 		]);
 	}
