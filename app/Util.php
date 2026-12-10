@@ -727,32 +727,36 @@ class Util {
         ];
     }
 
-    private static function sort_leaderboard($a, $b) {
-        if ($b['missions_completed'] - $a['missions_completed'] !== 0) {
-            return $b['missions_completed'] - $a['missions_completed'];
-        }
-        return $a['profile_id'] - $b['profile_id'];
-    }
-
     public static function leaderboard( $number_of_leaders ) {
         $leaderboard = [];
-        $all_users = DB::select('
+
+        // Count missions using the same joins as missions_completed().
+        $leaders = DB::select('
             select
-                id,
-                name,
-                number_photos,
-                title_index
+                users.id,
+                users.name,
+                users.number_photos,
+                users.title_index,
+                coalesce(missions.missions_completed, 0) missions_completed
             from
                 users
-            where
-                id > ?
-        ', [self::MAX_RESERVED_TEST_USER_ID]);
-        foreach ($all_users as $profile) {
+                left join (
+                    select attending.user_id, count(*) missions_completed
+                    from attending
+                    join event on (attending.event_id = event.event_id)
+                    join choose on (attending.user_id = choose.chooser_id and attending.user_id_of_match = choose.chosen_id and choose.choice < 1)
+                    group by attending.user_id
+                ) missions on (users.id = missions.user_id)
+            where users.id > ?
+            order by missions_completed desc, users.id asc
+            limit ?
+        ', [self::MAX_RESERVED_TEST_USER_ID, (int) $number_of_leaders]);
+        foreach ($leaders as $profile) {
             $profile_id                = $profile->id;
             $wasteland_name            = $profile->name;
             $number_photos             = $profile->number_photos;
             $title_index               = isset($profile->title_index) ? $profile->title_index : 0;
-            $missions_completed        = \App\Util::missions_completed( $profile_id );
+            $missions_completed        = $profile->missions_completed;
             $wasteland_name_hyphenated = preg_replace('/\s/', '-', $wasteland_name);
             $profile                   = [
                 'profile_id'                => $profile_id,
@@ -763,10 +767,6 @@ class Util {
                 'title_index'               => $title_index,
             ];
             array_push($leaderboard, $profile);
-        }
-        usort($leaderboard, ['\App\Util', 'sort_leaderboard']);
-        while (count($leaderboard) > $number_of_leaders) {
-            array_pop($leaderboard);
         }
         return $leaderboard;
     }
