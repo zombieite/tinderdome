@@ -22,6 +22,20 @@ class ImageController extends Controller
 			abort(404);
 		}
 
+		return $this->serveProfilePhoto($profile_id, $photo_number);
+	}
+
+	public function showLeaderboardPhoto($profile_id) {
+		foreach (Util::leaderboard(Util::PUBLIC_LEADERBOARD_SIZE) as $leader) {
+			if ($leader['profile_id'] == $profile_id && $leader['number_photos'] > 0) {
+				return $this->serveProfilePhoto($profile_id, 1);
+			}
+		}
+
+		abort(404);
+	}
+
+	private function serveProfilePhoto($profile_id, $photo_number) {
 		$path = Util::profile_photo_path($profile_id, $photo_number);
 		if (!is_file($path) || !is_readable($path)) {
 			abort(404);

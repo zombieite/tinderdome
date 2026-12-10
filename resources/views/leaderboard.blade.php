@@ -2,7 +2,7 @@
 	<div class="centered_block">
 		@if ($leader['number_photos'])
 			@php
-				$photo_url = Auth::check() ? "/profile-photo/{$leader['profile_id']}/1" : "/uploads/image-{$leader['profile_id']}-1.jpg";
+				$photo_url = "/leaderboard-photo/{$leader['profile_id']}";
 			@endphp
 			<a target="_blank" href="{{ $photo_url }}"><img src="{{ $photo_url }}" style="height:100px;"></a>
 		@endif

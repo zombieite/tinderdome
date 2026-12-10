@@ -21,7 +21,7 @@ class HomeController extends Controller
             // All good
         } else {
             // Logged out home page shows this stuff
-            $leaderboard           = \App\Util::leaderboard( 10 );
+            $leaderboard           = \App\Util::leaderboard(\App\Util::PUBLIC_LEADERBOARD_SIZE);
             $upcoming_events       = DB::select('
                 select event_id, event_long_name
                 from event

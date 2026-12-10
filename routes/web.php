@@ -8,6 +8,8 @@ Route::get( '/heads-will-rock-a-chronicle-of-postapocalyptic-mayhem',      'App\
 Route::get( '/profile/Firebird',                                           'App\Http\Controllers\ProfileController@showFirebird');
 Route::get('/profile-photo/{profile_id}/{photo_number}', 'App\Http\Controllers\ImageController@showProfilePhoto')
     ->where(['profile_id' => '[1-9][0-9]{0,9}', 'photo_number' => '[1-9][0-9]{0,9}']);
+Route::get('/leaderboard-photo/{id}', 'App\Http\Controllers\ImageController@showLeaderboardPhoto')
+    ->where('id', '[1-9][0-9]{0,9}');
 Route::get( '/event/{event_id}/{event_long_name}',                         'App\Http\Controllers\EventController@event');
 
 // Just HTML, visible to everyone

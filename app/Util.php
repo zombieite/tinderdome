@@ -11,6 +11,7 @@ class Util {
     const SITE_OWNER_USER_ID = 1;
     // User IDs 1 through this value are reserved for the owner and test accounts.
     const MAX_RESERVED_TEST_USER_ID = 10;
+    const PUBLIC_LEADERBOARD_SIZE = 10;
 
     public static function check_session_match_requested_time()              { return true; }
     public static function min_signups_to_run_event()                        { return   20; }
