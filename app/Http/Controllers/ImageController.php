@@ -25,14 +25,18 @@ class ImageController extends Controller
 		return $this->serveProfilePhoto($profile_id, $photo_number);
 	}
 
-	public function showLeaderboardPhoto($profile_id) {
-		foreach (Util::leaderboard(Util::PUBLIC_LEADERBOARD_SIZE) as $leader) {
-			if ($leader['profile_id'] == $profile_id && $leader['number_photos'] > 0) {
-				return $this->serveProfilePhoto($profile_id, 1);
-			}
+	public function showLeaderboardPhoto($rank) {
+		if ($rank < 1 || $rank > Util::PUBLIC_LEADERBOARD_SIZE) {
+			abort(404);
 		}
 
-		abort(404);
+		$leaders = Util::leaderboard(Util::PUBLIC_LEADERBOARD_SIZE);
+		$leader = $leaders[$rank - 1] ?? null;
+		if (!$leader || !$leader['number_photos']) {
+			abort(404);
+		}
+
+		return $this->serveProfilePhoto($leader['profile_id'], 1);
 	}
 
 	private function serveProfilePhoto($profile_id, $photo_number) {
