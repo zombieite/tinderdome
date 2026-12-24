@@ -37,6 +37,10 @@ Auth::routes(['reset' => false]);
 Route::get( '/match-me',                              'App\Http\Controllers\MatchController@match_me'                )->middleware('auth');
 Route::get( '/hunt',                                  'App\Http\Controllers\HuntController@hunt'                     )->middleware('auth');
 Route::get( '/admin-match',                           'App\Http\Controllers\AdminMatchController@admin_match'        )->middleware('auth');
+Route::get('/profile/edit/{event_class}', 'App\Http\Controllers\ProfileController@editEventProfile')
+    ->middleware('auth')->name('event-profile.edit');
+Route::post('/profile/edit/{event_class}', 'App\Http\Controllers\ProfileController@updateEventProfile')
+    ->middleware('auth')->name('event-profile.update');
 Route::get( '/profile/{profile_id}/{wasteland_name}', 'App\Http\Controllers\ProfileController@show'                  )->middleware('auth');
 Route::get( '/profile/edit',                          'App\Http\Controllers\ProfileController@edit'                  )->middleware('auth');
 Route::get( '/profile/delete',                        'App\Http\Controllers\ProfileController@deleteConfirmation'    )->middleware('auth');

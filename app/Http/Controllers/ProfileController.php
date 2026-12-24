@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Appearance;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -245,6 +246,53 @@ class ProfileController extends Controller
             'ok_to_mark_user_found'              => $ok_to_mark_user_found,
             'bounty_hunt'                        => $bounty_hunt,
         ]);
+    }
+
+    public function editEventProfile(Request $request, string $event_class)
+    {
+        $appearance = Appearance::tryFrom($event_class);
+        abort_if($appearance === null, 404);
+
+        $user = $request->user();
+        $profile = DB::table('event_profiles')
+            ->where('user_id', $user->id)
+            ->where('event_class', $appearance->value)
+            ->first(['name', 'description', 'how_to_find_me']);
+
+        return view('edit_event_profile', [
+            'event_appearance' => $appearance,
+            'profile' => $profile ?? $user,
+        ]);
+    }
+
+    public function updateEventProfile(Request $request, string $event_class)
+    {
+        $appearance = Appearance::tryFrom($event_class);
+        abort_if($appearance === null, 404);
+
+        $user = $request->user();
+        $fields = $request->validate([
+            'name' => ['required', 'string', 'max:50'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'how_to_find_me' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        if (!Util::is_site_owner($user->id) && preg_match('/irebird/i', $fields['name'])) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'name' => 'Only the site owner can be named Firebird.',
+            ]);
+        }
+
+        DB::table('event_profiles')->upsert([
+            'user_id' => $user->id,
+            'event_class' => $appearance->value,
+            'name' => $fields['name'],
+            'description' => $fields['description'] ?? '',
+            'how_to_find_me' => $fields['how_to_find_me'] ?? '',
+        ], ['user_id', 'event_class'], ['name', 'description', 'how_to_find_me']);
+
+        return redirect()->route('event-profile.edit', ['event_class' => $appearance->value])
+            ->with('event_profile_saved', true);
     }
 
     public function edit()
