@@ -4,7 +4,7 @@
     @else
         <h1 class="bright">{{ $logged_in_user->name }}, your mission is to find {{ $wasteland_name }}!</a>
         @if (!$bounty_hunt)
-            <h2>They have not yet checked their matches, but they signed up to be found. They might not know you are their match, but you can still seek them out.</h2>
+            <h2>They have not yet checked their matches, but they signed up to be found. They might not know you are their match yet, but you can still seek them out.</h2>
         @endif
     @endif
 	@if ($count_with_same_name)
