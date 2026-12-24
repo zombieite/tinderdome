@@ -3,6 +3,11 @@
 
 <h1>Edit your {{ ucfirst($event_appearance->value) }} profile</h1>
 
+@if (session('event_photo_notice'))
+    <p>{{ session('event_photo_notice') }}</p>
+@endif
+<p><a href="{{ route('event-profile.photos', ['event_class' => $event_appearance->value]) }}">Manage {{ ucfirst($event_appearance->value) }} photos</a></p>
+
 @if (session('event_profile_saved'))
     <p>Event profile saved.</p>
 @endif

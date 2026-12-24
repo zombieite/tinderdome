@@ -969,16 +969,30 @@ class Util {
         return;
     }
 
-    public static function profile_photo_path($user_id, $photo_number) {
-        return base_path("profile-photos/image-$user_id-$photo_number.jpg");
+    public static function profile_photo_path($user_id, $photo_number, ?Appearance $appearance = null) {
+        $event_suffix = $appearance ? "-{$appearance->value}" : '';
+        return base_path("profile-photos/image-$user_id$event_suffix-$photo_number.jpg");
     }
 
     public static function delete_user_photos($user_id) {
         $user_id = intval($user_id);
+        // The wildcard includes default photos and every event photo set.
         $photo_paths = glob(self::profile_photo_path($user_id, '*')) ?: [];
-        // Remove any copies that still exist at the old public URLs.
-        $legacy_paths = glob(public_path("uploads/image-$user_id-*.jpg")) ?: [];
-        $photo_paths = array_merge($photo_paths, $legacy_paths);
+        return self::delete_photo_files($user_id, $photo_paths, true);
+    }
+
+    public static function delete_profile_photo_set($user_id, ?Appearance $appearance) {
+        $user_id = intval($user_id);
+        $photo_paths = glob(self::profile_photo_path($user_id, '[0-9]*', $appearance)) ?: [];
+        return self::delete_photo_files($user_id, $photo_paths, $appearance === null);
+    }
+
+    private static function delete_photo_files($user_id, array $photo_paths, bool $include_legacy) {
+        if ($include_legacy) {
+            $legacy_paths = glob(public_path("uploads/image-$user_id-*.jpg")) ?: [];
+            $photo_paths = array_merge($photo_paths, $legacy_paths);
+        }
+
         if ($photo_paths && !File::delete($photo_paths)) {
             Log::error('Could not delete every photo', ['user_id' => $user_id]);
             return false;

@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Appearance;
 use App\User;
 use App\Util;
-use Image;
 use Log;
 
 class ImageController extends Controller
@@ -39,6 +40,12 @@ class ImageController extends Controller
 		return $this->serveProfilePhoto($leader['profile_id'], 1);
 	}
 
+	private function eventProfile($user_id, Appearance $appearance) {
+		return DB::table('event_profiles')
+			->where('user_id', $user_id)
+			->where('event_class', $appearance->value);
+	}
+
 	private function serveProfilePhoto($profile_id, $photo_number) {
 		$path = Util::profile_photo_path($profile_id, $photo_number);
 		if (!is_file($path) || !is_readable($path)) {
@@ -50,16 +57,32 @@ class ImageController extends Controller
 		return $response;
 	}
 
-	public function upload() {
-		$profile    = Auth::user();
-		$profile_id = Auth::id();
-		if ($profile_id && $profile) {
-			// All good
-		} else {
-			abort(403);
+	public function upload(Request $request, ?string $event_class = null) {
+		$appearance = $event_class === null ? null : Appearance::tryFrom($event_class);
+		abort_if($event_class !== null && $appearance === null, 404);
+
+		$profile = $request->user();
+		if ($request->isMethod('post')) {
+			return DB::transaction(function () use ($profile, $appearance) {
+				// Serialize photo changes for this account and coordinate with account deletion.
+				$profile = $profile->newQuery()->lockForUpdate()->findOrFail($profile->getKey());
+				return $this->managePhotos($profile, $appearance);
+			});
 		}
 
-		$number_photos             = $profile->number_photos;
+		return $this->managePhotos($profile, $appearance);
+	}
+
+	private function managePhotos(Model $profile, ?Appearance $appearance) {
+		$profile_id = $profile->id;
+		$event_profile_query = $appearance ? $this->eventProfile($profile_id, $appearance) : null;
+		$event_profile = $event_profile_query?->first(['number_photos']);
+		if ($appearance && !$event_profile) {
+			return redirect()->route('event-profile.edit', ['event_class' => $appearance->value])
+				->with('event_photo_notice', 'Save your event profile before adding photos.');
+		}
+
+		$number_photos             = (int) ($event_profile ? $event_profile->number_photos : $profile->number_photos);
 		$wasteland_name            = $profile->name;
 		$wasteland_name_hyphenated = preg_replace('/\s/', '-', $wasteland_name);
 		$image_height              = 500;
@@ -70,7 +93,7 @@ class ImageController extends Controller
 		$max_filesize              = $max_filesize_mb * 1024 * 1024;
 
 		if (isset($_POST['delete'])) {
-			if (Util::delete_user_photos($profile_id)) {
+			if (Util::delete_profile_photo_set($profile_id, $appearance)) {
 				$number_photos = 0;
 			} else {
 				$errors = 'Could not delete all your photos. Please try again.';
@@ -82,19 +105,21 @@ class ImageController extends Controller
 					if (isset($_POST['imagenum'])) {
 						$image_number = $_POST['imagenum'];
 						$adding_new_image = false;
-						if ($image_number == 'new') {
+						if ($image_number === 'new') {
 						   if ($number_photos < $max_photos) {
 								$image_number = $number_photos + 1;
 								$adding_new_image = true;
 							} else {
-								$image_number = 1;
+								$errors = 'You can upload up to 5 photos. Choose a photo to replace.';
 							}
 						} elseif (!is_string($image_number) || !ctype_digit($image_number) || $image_number < 1 || $image_number > $number_photos) {
-							$image_number = 1;
+							$errors = 'Choose a valid photo slot.';
 						}
-						$destination = Util::profile_photo_path($profile_id, (int) $image_number);
+						$destination = Util::profile_photo_path($profile_id, (int) $image_number, $appearance);
 						$size = filesize($uploaded_file);
-						if ($size > $max_filesize) {
+						if ($errors) {
+							// Leave the existing photo set alone if the slot is invalid.
+						} elseif ($size > $max_filesize) {
 							$errors .= 'Image file is too large. Please <a href="https://duckduckgo.com/?q=online+image+resizer">resize it</a> and retry.';
 						} else {
 							try {
@@ -128,10 +153,10 @@ class ImageController extends Controller
 			}
 		}
 
-		if ($errors) {
-
-		} else {
-			if (isset($_POST['delete']) || isset($_POST['upload'])) {
+		if (!$errors && (isset($_POST['delete']) || isset($_POST['upload']))) {
+			if ($event_profile_query) {
+				$event_profile_query->update(['number_photos' => $number_photos]);
+			} else {
 				DB::update('update users set number_photos = ?, profile_vetted = null, updated_at = now() where id = ? limit 1', [$number_photos, $profile_id]);
 			}
 		}
@@ -148,7 +173,8 @@ class ImageController extends Controller
 			'number_photos'             => $number_photos,
 			'errors'                    => $errors,
 			'max_filesize_mb'           => $max_filesize_mb,
-			'new_user'                  => $new_user,
+			'new_user'                  => $appearance === null && $new_user,
+			'event_appearance'          => $appearance,
 		]);
 	}
 }

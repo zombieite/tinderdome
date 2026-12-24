@@ -1,5 +1,10 @@
-@extends('layouts.app')
+@extends('layouts.app', ['appearance_override' => $event_appearance])
 @section('content')
+@if ($event_appearance)
+	<h1>Manage your {{ ucfirst($event_appearance->value) }} photos</h1>
+	<p>Event-specific photos are optional. Your default photos count toward the site's photo requirement.</p>
+	<p><a href="{{ route('event-profile.edit', ['event_class' => $event_appearance->value]) }}">Back to your event-specific profile</a></p>
+@endif
 @if ($new_user && $number_photos > 0)
 	<h2>Account created! You can upload more photos or <a class="bright" href="/">sign up for events on the home page</a>.</h2>
 @endif
@@ -7,7 +12,7 @@
 	<h2 class="bright">Error updating images: {!! $errors !!} Problems? You can also just email images to Firebird.</h2>
 @endif
 
-@for ($i = 1; $i <= $number_photos; $i++)
+@for ($i = 1; !$event_appearance && $i <= $number_photos; $i++)
 	<div class="centered_block">
 		<a target="_blank" href="/profile-photo/{{ $profile_id }}/{{ $i }}"><img src="/profile-photo/{{ $profile_id }}/{{ $i }}" style="height:150px;"></a>
 		<br>Image {{ $i }}
@@ -56,11 +61,11 @@
 	<br><br>
 	<div style="width:100%;text-align:right;">
 		<button id="submit" name="delete" value="1" type="submit" class="no">
-			Delete all images
+			{{ $event_appearance ? 'Delete all ' . ucfirst($event_appearance->value) . ' photos' : 'Delete all images' }}
 		</button>
 	</div>
 </form>
-@if ($number_photos > 0)
+@if (!$event_appearance && $number_photos > 0)
 	<a href="/profile/{{ $profile_id }}/{{ $wasteland_name_hyphenated }}">View my profile page</a>
 @endif
 
