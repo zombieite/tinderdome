@@ -339,6 +339,7 @@ class Util {
         $event_results            = DB::select("
             select
                 event.event_id,
+                event.event_class,
                 event_long_name,
                 event.description,
                 event_date,

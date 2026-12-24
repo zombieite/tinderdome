@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Appearance;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -94,20 +95,37 @@ class HuntController extends Controller
             }
         }
 
+        $appearance = Appearance::tryFrom($event->event_class ?? '') ?? Appearance::Corporate;
+        $event_profiles = DB::table('event_profiles')
+            ->where('event_class', $appearance->value)
+            ->whereIntegerInRaw('user_id', array_column($mutual_unmet_matches, 'user_id'))
+            ->get(['user_id', 'name', 'number_photos'])
+            ->keyBy('user_id');
+
         $profiles = [];
         foreach ($mutual_unmet_matches as $mutual_unmet_match) {
             $profile_id                = $mutual_unmet_match->user_id;
-            $wasteland_name            = $mutual_unmet_match->name;
+            $event_profile             = $event_profiles->get($profile_id);
+            $wasteland_name            = $event_profile->name ?? $mutual_unmet_match->name;
             $gender                    = $mutual_unmet_match->gender;
             $height                    = $mutual_unmet_match->height;
             $birth_year                = $mutual_unmet_match->birth_year;
             $title_index               = isset($mutual_unmet_match->title_index) ? $mutual_unmet_match->title_index : 0;
             $description               = $mutual_unmet_match->description;
             $number_photos             = $mutual_unmet_match->number_photos;
+            $photo_url                 = null;
+            if (($event_profile->number_photos ?? 0) > 0) {
+                $number_photos = $event_profile->number_photos;
+                $photo_url = route('event-profile.photo', [
+                    'profile_id' => $profile_id,
+                    'event_class' => $appearance->value,
+                    'photo_number' => 1,
+                ], false);
+            }
             $logged_in_user_choice     = $mutual_unmet_match->user_looking_to_be_matcheds_rating_of_this_user;
             $their_choice              = $mutual_unmet_match->this_users_rating_of_user_looking_to_be_matched;
             $missions_completed        = \App\Util::missions_completed( $profile_id );
-            $wasteland_name_hyphenated = preg_replace('/\s/', '-', $wasteland_name);
+            $wasteland_name_hyphenated = preg_replace('/\s/', '-', $mutual_unmet_match->name);
 
             $profile = [
                 'profile_id'                => $profile_id,
@@ -119,6 +137,7 @@ class HuntController extends Controller
                 'birth_year'                => $birth_year,
                 'description'               => $description,
                 'number_photos'             => $number_photos,
+                'photo_url'                 => $photo_url,
                 'logged_in_user_choice'     => $logged_in_user_choice,
                 'their_choice'              => $their_choice,
                 'missions_completed'        => $missions_completed,
@@ -132,6 +151,7 @@ class HuntController extends Controller
         //Log::debug("Found $profiles_found_count profiles");
 
         return view('hunt', [
+            'appearance_override'        => $appearance,
             'logged_in_user'             => $logged_in_user,
             'logged_in_user_id'          => $logged_in_user_id,
             'event_id'                   => $event_id,
