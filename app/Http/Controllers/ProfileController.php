@@ -275,7 +275,6 @@ class ProfileController extends Controller
         $hoping_to_find_love             = $profile->hoping_to_find_love;
         $hoping_to_find_enemy            = $profile->hoping_to_find_enemy;
         $titles                          = \App\Util::titles();
-        $is_wastelander                  = \App\Util::is_wastelander( $profile_id );
         $video_id                        = $profile->video_id;
         $missions_completed              = \App\Util::missions_completed( $profile_id );
         $max_title                       = $missions_completed;
@@ -301,7 +300,6 @@ class ProfileController extends Controller
             'title_index'                => $title_index,
             'titles'                     => $titles,
             'max_title'                  => $max_title,
-            'is_wastelander'             => $is_wastelander,
             'video_id'                   => $video_id,
         ]);
     }
@@ -349,10 +347,11 @@ class ProfileController extends Controller
         $random_ok                 = isset($_POST['random_ok']);
         $hoping_to_find_friend     = true;
         $hoping_to_find_love       = isset($_POST['hoping_to_find_love']);
-        $hoping_to_find_enemy      = isset($_POST['hoping_to_find_enemy']);
+        $hoping_to_find_enemy      = \App\Appearance::current() === \App\Appearance::Wasteland
+            ? isset($_POST['hoping_to_find_enemy'])
+            : $profile->hoping_to_find_enemy;
         $ip                        = request()->ip();
         $user_agent                = request()->header('user-agent');
-        $is_wastelander            = \App\Util::is_wastelander( $profile_id );
 
         $video_id                  = isset($_POST['video_id'])          ? $_POST['video_id'] : null;
         $matches                   = [];
@@ -426,7 +425,6 @@ class ProfileController extends Controller
             'hoping_to_find_love'       => $hoping_to_find_love,
             'hoping_to_find_enemy'      => $hoping_to_find_enemy,
             'update_errors'             => $update_errors,
-            'is_wastelander'            => $is_wastelander,
             'video_id'                  => $video_id,
         ]);
     }

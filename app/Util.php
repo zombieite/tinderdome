@@ -862,17 +862,6 @@ class Util {
         return $nos;
     }
 
-    public static function is_wastelander( $user_id ) {
-        $curse_interface = 0;
-        $attended_wasteland = DB::select("
-            select event_class from attending join event on attending.event_id=event.event_id and event.event_class='wasteland' and attending.user_id=? limit 1
-        ", [$user_id]);
-        if ($attended_wasteland) {
-            $curse_interface = 1;
-        }
-        return $curse_interface;
-    }
-
     public static function has_match_for_next_event_waiting( $user_id ) {
         $match_id = null;
         $my_result = DB::select('

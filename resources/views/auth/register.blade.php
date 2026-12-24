@@ -51,8 +51,8 @@ I am...
 <br>
 @guest
 @else
-    @if ($is_wastelander)
-        <input type="checkbox" name="hoping_to_find_enemy" id="hoping_to_find_enemy" @guest @else @if ($hoping_to_find_enemy) checked @endif @endguest>
+    @if (\App\Appearance::current() === \App\Appearance::Wasteland)
+        <input type="checkbox" name="hoping_to_find_enemy" id="hoping_to_find_enemy" @if ($hoping_to_find_enemy) checked @endif>
         <label for="hoping_to_find_enemy">Open to finding a new enemy.</label>
         <br>
     @endif
