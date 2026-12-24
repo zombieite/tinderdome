@@ -41,18 +41,9 @@
 @if ($description)
 	<div class="profile_search_block">{!! nl2br(e($description)) !!}</div>
 @endif
-<br><br>
-@for ($i = 1; $i <= $number_photos; $i++)
-	@php
-		$photo_url = $photo_appearance
-			? route('event-profile.photo', ['profile_id' => $profile_id, 'event_class' => $photo_appearance->value, 'photo_number' => $i], false)
-			: "/profile-photo/$profile_id/$i";
-		$photo_url .= $image_query_string;
-	@endphp
-	<a target="_blank" href="{{ $photo_url }}"><img src="{{ $photo_url }}" style="max-width:100%;"></a>
-@endfor
-<br><br>
+
 @if ($show_how_to_find_me)
+	<br><br>
 	@if (\App\Util::is_site_owner($profile_id))
 	@else
         @if (!$is_me && $how_to_find_me && !$bounty_hunt)
@@ -63,6 +54,17 @@
 		<span class="labelclass">How to find {{ $wasteland_name }}:</span><br><div class="profile_search_block"><span class="bright">{{ $how_to_find_me }}</span></div><br><br>
 	@endif
 @endif
+
+<br><br>
+@for ($i = 1; $i <= $number_photos; $i++)
+	@php
+		$photo_url = $photo_appearance
+			? route('event-profile.photo', ['profile_id' => $profile_id, 'event_class' => $photo_appearance->value, 'photo_number' => $i], false)
+			: "/profile-photo/$profile_id/$i";
+		$photo_url .= $image_query_string;
+	@endphp
+	<a target="_blank" href="{{ $photo_url }}"><img src="{{ $photo_url }}" style="max-width:100%;"></a>
+@endfor
 
 @if ($we_know_each_other)
     <br><br>@include('comment_form', ['action' => '/profile/comment', 'user_id_to_rate' => $unchosen_user_id])
