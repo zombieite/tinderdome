@@ -17,6 +17,7 @@
 			<li><a href="{{ route('event-profile.edit', ['event_class' => $appearance->value]) }}">Edit {{ $appearance->name }} profile</a></li>
 		@endforeach
 	</ul>
+	<p>To edit your default profile:</p>
 @endif
 
 <form method="POST" action="@guest {{ route('register') }} @endguest" enctype="multipart/form-data">
