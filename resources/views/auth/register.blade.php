@@ -20,6 +20,10 @@
 	<p>To edit your default profile:</p>
 @endif
 
+@auth
+	<p><a href="{{ url('/image/upload') }}">Manage default photos</a></p>
+@endauth
+
 <form method="POST" action="@guest {{ route('register') }} @endguest" enctype="multipart/form-data">
 {{ csrf_field() }}
 
