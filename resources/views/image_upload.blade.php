@@ -2,7 +2,7 @@
 @section('content')
 @if ($event_appearance)
 	<h1>Manage your {{ ucfirst($event_appearance->value) }} photos</h1>
-	<p>Event-specific photos are optional. Your default photos count toward the site's photo requirement.</p>
+	<p>Event-specific photos are optional. Your <a href="{{ url('/image/upload') }}">default profile photo</a> is the only required photo.</p>
 	<p><a href="{{ route('event-profile.edit', ['event_class' => $event_appearance->value]) }}">Back to your event-specific profile</a></p>
 @endif
 @if ($new_user && $number_photos > 0)
