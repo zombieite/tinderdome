@@ -21,6 +21,10 @@ h1, h2, h3, h4, h5, h6 {
     color: #f0f2f4;
 }
 
+img {
+    filter: grayscale(100%);
+}
+
 hr {
     border: 0;
     border-top: 1px solid var(--corporate-border);
