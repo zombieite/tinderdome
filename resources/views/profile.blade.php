@@ -39,20 +39,16 @@
     @endforeach
 @endif
 
-{{--
 @if ($gender)
-	<span class="labelclass">Gender:</span> {{ $gender === 'M' ? 'Man' : ($gender === 'W' ? 'Woman' : 'Other') }}.
+    <span class="labelclass">Gender:</span> {{ $gender === 'M' ? 'Man' : ($gender === 'W' ? 'Woman' : 'Other') }}<br>
 @endif
 @if ($birth_year)
-	@if ($birth_year === 1959) <span class="labelclass">Born before</span> 1960. @else <span class="labelclass">Born in the</span> {{ intval($birth_year / 10) * 10 }}s. @endif
+    <span class="labelclass">Birth decade:</span>
+    {{ (int) $birth_year === 1959 ? 'Before 1960' : intdiv((int) $birth_year, 10) * 10 . 's' }}<br>
 @endif
 @if ($height)
-    @include('height', [])
+    <span class="labelclass">Height:</span> @include('height')<br>
 @endif
-@if ($hoping_to_find_love or $hoping_to_find_friend or $hoping_to_find_enemy)
-    @include('hoping_to_find', [])
-@endif
---}}
 
 @if ($description)
 	<div class="profile_search_block">{!! nl2br(e($description)) !!}</div>
