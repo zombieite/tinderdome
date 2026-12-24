@@ -30,6 +30,23 @@ enum Appearance: string
         return self::selectedEvent()?->signed_up ? self::current() : null;
     }
 
+    public static function forSharedUpcomingEvent(int $viewer_id, int $profile_id): self
+    {
+        $event = DB::selectOne('
+            select event.event_class
+            from event
+            join attending viewer_signup on viewer_signup.event_id = event.event_id and viewer_signup.user_id = ?
+            join attending profile_signup on profile_signup.event_id = event.event_id and profile_signup.user_id = ?
+            where event.event_date >= curdate()
+            order by event.event_date, event.event_id
+            limit 1
+        ', [$viewer_id, $profile_id]);
+
+        return $event
+            ? (self::tryFrom($event->event_class) ?? self::Corporate)
+            : self::current();
+    }
+
     private static function selectedEvent(): ?object
     {
         $attributes = request()->attributes;

@@ -674,7 +674,8 @@ class ProfileController extends Controller
         }
 
         if ($unrated_user) {
-            return $this->show($unrated_user->id, Appearance::current(), $unrated_user, $count_left);
+            $appearance = Appearance::forSharedUpcomingEvent($chooser_user_id, $unrated_user->id);
+            return $this->show($unrated_user->id, $appearance, $unrated_user, $count_left);
         }
 
         return redirect('/');
