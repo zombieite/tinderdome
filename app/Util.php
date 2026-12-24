@@ -496,14 +496,16 @@ class Util {
         // Used to check if event date had arrived: if(event_date <= curdate(), 1, 0) ok_to_mark_user_found,
         $matched_to_users = DB::select('
             select
-                id,
-                name,
-                email,
-                number_photos,
+                users.id,
+                coalesce(event_profiles.name, convert(users.name using utf8mb4) collate utf8mb4_unicode_ci) as name,
+                users.email,
+                users.number_photos,
+                event_profiles.number_photos as event_number_photos,
                 user_id_of_match,
                 attending.event_id,
                 attending.match_requested,
                 event_long_name,
+                event.event_class,
                 bounty_hunt,
                 c1.choice logged_in_users_rating_of_this_user,
                 c2.choice this_users_rating_of_logged_in_user,
@@ -513,6 +515,11 @@ class Util {
                 attending
                 join event on attending.event_id = event.event_id
                 left join users on attending.user_id_of_match = users.id
+                left join event_profiles on event_profiles.user_id = users.id
+                    and event_profiles.event_class = convert(case
+                        when binary event.event_class in (?, ?, ?) then event.event_class
+                        else ?
+                    end using utf8mb4) collate utf8mb4_unicode_ci
                 left join choose c1 on (c1.chooser_id = attending.user_id and c1.chosen_id = attending.user_id_of_match)
                 left join choose c2 on (c2.chooser_id = attending.user_id_of_match and c2.chosen_id = attending.user_id)
             where
@@ -520,13 +527,23 @@ class Util {
                 and attending.user_id = ?
             order by
                 event.event_date desc
-        ', [$chooser_user_id]);
+        ', [Appearance::Wasteland->value, Appearance::Neotropolis->value, Appearance::Corporate->value, Appearance::Corporate->value, $chooser_user_id]);
         foreach ($matched_to_users as $user) {
-            $name = $user->name;
-            //Log::debug("Name: '$name' Event is in future: '".$user->event_is_in_future."'");
-            $user->wasteland_name_hyphenated = preg_replace('/\s/', '-', $name);
+            $appearance = Appearance::tryFrom($user->event_class ?? '') ?? Appearance::Corporate;
+            $user->photo_url = null;
+            if ($user->event_number_photos > 0) {
+                $user->number_photos = $user->event_number_photos;
+                $user->photo_url = route('event-profile.photo', [
+                    'profile_id' => $user->id,
+                    'event_class' => $appearance->value,
+                    'photo_number' => 1,
+                ], false);
+            } elseif ($user->number_photos > 0) {
+                $user->photo_url = "/profile-photo/{$user->id}/1";
+            }
+
             if ($user->logged_in_users_rating_of_this_user == -1) {
-                $user->url = '/profile/'.$user->id.'/'.$user->wasteland_name_hyphenated;
+                $user->url = '/profile/'.$user->id;
             } else {
                 $user->url = '/profile/match?event_id='.$user->event_id;
             }

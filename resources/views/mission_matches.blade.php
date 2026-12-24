@@ -19,9 +19,8 @@
                         ])
                     @else
                         @include('user_block_found', [
-                            'number_photos'            => $matched_to_user->number_photos,
+                            'photo_url'                => $matched_to_user->photo_url,
                             'url'                      => $matched_to_user->url,
-                            'user_id'                  => $matched_to_user->id,
                             'name'                     => $matched_to_user->name,
                             'event_long_name'          => $matched_to_user->event_long_name,
                             'bounty_hunt'              => $matched_to_user->bounty_hunt,
@@ -30,6 +29,7 @@
                 @else
                     @if ($matched_to_user->name && $matched_to_user->this_users_rating_of_logged_in_user !== 0)
                         @include('user_block_not_found_yet', [
+                            'photo_url'                => $matched_to_user->photo_url,
                             'number_photos'            => $matched_to_user->number_photos,
                             'url'                      => $matched_to_user->url,
                             'user_id'                  => $matched_to_user->id,
