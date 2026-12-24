@@ -49,6 +49,8 @@ Route::get( '/profile/match',                         'App\Http\Controllers\Prof
 Route::get( '/image/upload',                          'App\Http\Controllers\ImageController@upload'                  )->middleware('auth');
 Route::match(['get', 'post'], '/image/upload/{event_class}', 'App\Http\Controllers\ImageController@upload')
     ->middleware('auth')->name('event-profile.photos');
+Route::get('/image/upload/{event_class}/{photo_number}', 'App\Http\Controllers\ImageController@previewEventPhoto')
+    ->where('photo_number', '[1-9][0-9]{0,9}')->middleware('auth')->name('event-profile.photo-preview');
 Route::get( '/search',                                'App\Http\Controllers\SearchController@search'                 )->middleware('auth');
 Route::get( '/potential-match',                       'App\Http\Controllers\PotentialMatchController@potential_match')->middleware('auth');
 Route::get( '/create-event',                          'App\Http\Controllers\EventController@create_event'            )->middleware('auth');

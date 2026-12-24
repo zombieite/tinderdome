@@ -46,8 +46,19 @@ class ImageController extends Controller
 			->where('event_class', $appearance->value);
 	}
 
-	private function serveProfilePhoto($profile_id, $photo_number) {
-		$path = Util::profile_photo_path($profile_id, $photo_number);
+	public function previewEventPhoto(Request $request, string $event_class, string $photo_number) {
+		$appearance = Appearance::tryFrom($event_class);
+		abort_if($appearance === null, 404);
+
+		$user_id = $request->user()->getKey();
+		$number_photos = $this->eventProfile($user_id, $appearance)->value('number_photos');
+		abort_if($photo_number > (int) $number_photos, 404);
+
+		return $this->serveProfilePhoto($user_id, $photo_number, $appearance);
+	}
+
+	private function serveProfilePhoto($profile_id, $photo_number, ?Appearance $appearance = null) {
+		$path = Util::profile_photo_path($profile_id, $photo_number, $appearance);
 		if (!is_file($path) || !is_readable($path)) {
 			abort(404);
 		}

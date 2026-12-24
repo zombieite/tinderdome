@@ -12,9 +12,14 @@
 	<h2 class="bright">Error updating images: {!! $errors !!} Problems? You can also just email images to Firebird.</h2>
 @endif
 
-@for ($i = 1; !$event_appearance && $i <= $number_photos; $i++)
+@for ($i = 1; $i <= $number_photos; $i++)
 	<div class="centered_block">
-		<a target="_blank" href="/profile-photo/{{ $profile_id }}/{{ $i }}"><img src="/profile-photo/{{ $profile_id }}/{{ $i }}" style="height:150px;"></a>
+		@php
+			$photo_url = $event_appearance
+				? route('event-profile.photo-preview', ['event_class' => $event_appearance->value, 'photo_number' => $i])
+				: "/profile-photo/$profile_id/$i";
+		@endphp
+		<a target="_blank" href="{{ $photo_url }}"><img src="{{ $photo_url }}" alt="Image {{ $i }}" style="height:150px;"></a>
 		<br>Image {{ $i }}
 	</div>
 @endfor
