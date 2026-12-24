@@ -15,10 +15,10 @@ class ProfileController extends Controller
 {
     public function showById($profile_id)
     {
-        return $this->show($profile_id, Appearance::current());
+        return $this->show($profile_id);
     }
 
-    private function show($profile_id, Appearance $appearance, $unchosen_user = null, $count_left = null, ?string $match_event_id = null)
+    private function show($profile_id, ?Appearance $appearance = null, $unchosen_user = null, $count_left = null, ?string $match_event_id = null)
     {
         $profile = null;
         if ($unchosen_user) {
@@ -48,11 +48,7 @@ class ProfileController extends Controller
             abort(404);
         }
 
-        $event_profile = Util::event_profile_query($profile->id, $appearance)
-            ->first(['name', 'description', 'how_to_find_me', 'number_photos']);
-        $photo_appearance = ($event_profile->number_photos ?? 0) > 0 ? $appearance : null;
-        $wasteland_name = $event_profile->name ?? $profile->name;
-
+        $match                           = null;
         $is_me                           = false;
         $image_query_string              = '';
         $user_count                      = 0;
@@ -92,10 +88,11 @@ class ProfileController extends Controller
                 $choice = array_shift($choice_result)->choice;
             }
 
-            // See if this user is one of the logged in user's matches
-            // Used to check if event date had arrived yet: if (event_date <= curdate(), 1, 0) ok_to_mark_user_found
-            $match_result = DB::select('
+            // Without an explicit event, show the next shared hunt or the most recent past one.
+            $match = DB::selectOne('
                 select
+                    event.event_id,
+                    event.event_class,
                     event_long_name,
                     bounty_hunt,
                     1 ok_to_mark_user_found
@@ -106,31 +103,21 @@ class ProfileController extends Controller
                     user_id = ?
                     and user_id_of_match = ?
                     and (? is null or attending.event_id = ?)
+                order by
+                    (event.event_date < curdate()),
+                    case when event.event_date >= curdate() then event.event_date end asc,
+                    event.event_date desc,
+                    event.event_id
+                limit 1
             ', [$logged_in_user_id, $profile_id, $match_event_id, $match_event_id]);
-            if ($match_result) {
-                $match                                  = array_shift($match_result);
+            if ($match) {
                 $event_long_name                        = $match->event_long_name;
                 $bounty_hunt                            = $match->bounty_hunt;
                 $is_my_match                            = true;
                 $ok_to_mark_user_found                  = $match->ok_to_mark_user_found;
 
-                if ($match_event_id !== null) {
-                    $count_with_same_name = DB::table('attending')
-                        ->join('users', 'users.id', '=', 'attending.user_id')
-                        ->leftJoin('event_profiles', function ($join) use ($appearance) {
-                            $join->on('event_profiles.user_id', '=', 'users.id')
-                                ->where('event_profiles.event_class', $appearance->value);
-                        })
-                        ->where('attending.event_id', $match_event_id)
-                        ->where('users.id', '!=', $profile_id)
-                            ->whereRaw('coalesce(event_profiles.name, convert(users.name using utf8mb4) collate utf8mb4_unicode_ci) = ?', [$wasteland_name])
-                        ->count();
-                }
-
                 // This tells our match that we have logged in and looked at their profile and realized they are our match
-                if (DB::select('select attending_id from attending where user_id = ? and user_id_of_match = ? and (? is null or event_id = ?) and match_requested is null', [$logged_in_user_id, $profile_id, $match_event_id, $match_event_id])) {
-                    DB::update('update attending set match_requested = now() where user_id = ? and user_id_of_match = ? and (? is null or event_id = ?)', [$logged_in_user_id, $profile_id, $match_event_id, $match_event_id]);
-                }
+                DB::update('update attending set match_requested = now() where user_id = ? and user_id_of_match = ? and event_id = ? and match_requested is null', [$logged_in_user_id, $profile_id, $match->event_id]);
 
                 // This checks to see if they have logged in to check that we are their match
                 $match_knows_you_are_their_match        = DB::select('
@@ -141,9 +128,9 @@ class ProfileController extends Controller
                     where
                         user_id = ?
                         and user_id_of_match = ?
-                        and (? is null or event_id = ?)
+                        and event_id = ?
                         and match_requested is not null
-                ', [$profile_id, $logged_in_user_id, $match_event_id, $match_event_id]);
+                ', [$profile_id, $logged_in_user_id, $match->event_id]);
             }
 
             // Find number of No's left
@@ -202,6 +189,28 @@ class ProfileController extends Controller
             foreach ($comments as $comment) {
                 $comment->commenting_user_wasteland_name_hyphenated = preg_replace('/\s/', '-', $comment->name);
             }
+        }
+
+        $use_match_appearance = $appearance === null && $match !== null;
+        $appearance ??= $use_match_appearance
+            ? (Appearance::tryFrom($match->event_class ?? '') ?? Appearance::Corporate)
+            : Appearance::current();
+        $event_profile = Util::event_profile_query($profile->id, $appearance)
+            ->first(['name', 'description', 'how_to_find_me', 'number_photos']);
+        $photo_appearance = ($event_profile->number_photos ?? 0) > 0 ? $appearance : null;
+        $wasteland_name = $event_profile->name ?? $profile->name;
+
+        if ($match && ($use_match_appearance || $match_event_id !== null)) {
+            $count_with_same_name = DB::table('attending')
+                ->join('users', 'users.id', '=', 'attending.user_id')
+                ->leftJoin('event_profiles', function ($join) use ($appearance) {
+                    $join->on('event_profiles.user_id', '=', 'users.id')
+                        ->where('event_profiles.event_class', $appearance->value);
+                })
+                ->where('attending.event_id', $match->event_id)
+                ->where('users.id', '!=', $profile_id)
+                ->whereRaw('coalesce(event_profiles.name, convert(users.name using utf8mb4) collate utf8mb4_unicode_ci) = ?', [$wasteland_name])
+                ->count();
         }
 
         $show_how_to_find_me                = ($is_my_match) || \App\Util::is_site_owner($profile_id) || \App\Util::is_site_owner($logged_in_user_id);
