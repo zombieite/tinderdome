@@ -1,21 +1,29 @@
+:root {
+    color-scheme: dark;
+    --corporate-text: #e1e5e9;
+    --corporate-surface: #292e35;
+    --corporate-border: #545d68;
+    --corporate-accent: #9db9d5;
+}
+
 body {
     margin: 1em;
-    color: #252b33;
-    background: #f2f4f7;
+    color: var(--corporate-text);
+    background: #20242a;
     font: 1rem/1.5 Arial, Helvetica, sans-serif;
 }
 
 a, .bright, .labelclass {
-    color: #234c77;
+    color: var(--corporate-accent);
 }
 
 h1, h2, h3, h4, h5, h6 {
-    color: #20344d;
+    color: #f0f2f4;
 }
 
 hr {
     border: 0;
-    border-top: 1px solid #bbc3cc;
+    border-top: 1px solid var(--corporate-border);
 }
 
 table {
@@ -24,7 +32,7 @@ table {
 
 th, td {
     padding: .5em;
-    border: 1px solid #bbc3cc;
+    border: 1px solid var(--corporate-border);
 }
 
 td.tight {
@@ -57,9 +65,9 @@ textarea {
 button, input[type="submit"] {
     padding: .45em .8em;
     margin: .25em;
-    color: #252b33;
-    background: white;
-    border: 1px solid #8793a1;
+    color: var(--corporate-text);
+    background: #343b44;
+    border: 1px solid #778391;
     border-radius: 3px;
     cursor: pointer;
 }
@@ -70,15 +78,15 @@ input[type="submit"].tight {
 
 button.yesyesyes, button.yesyes, button.yes,
 input[type="submit"].yesyesyes, input[type="submit"].yesyes, input[type="submit"].yes {
-    background-color: #e3edf7;
+    background-color: #35475b;
 }
 
 button.no, input[type="submit"].no, .caution {
-    background-color: #f4e7e7;
+    background-color: #503d42;
 }
 
 button.met, input[type="submit"].met {
-    background-color: #e7eee8;
+    background-color: #374b43;
 }
 
 .profile_search_block, .profile_search_block_bright,
@@ -87,8 +95,8 @@ button.met, input[type="submit"].met {
     display: inline-block;
     margin: .5em;
     padding: .5em;
-    border: 1px solid #bbc3cc;
-    background: white;
+    border: 1px solid var(--corporate-border);
+    background: var(--corporate-surface);
 }
 
 .centered_block, .centered_block_bright,
@@ -97,7 +105,7 @@ button.met, input[type="submit"].met {
 }
 
 .profile_search_block_bright, .centered_block_bright, .mission_match_bright {
-    border-color: #234c77;
+    border-color: var(--corporate-accent);
 }
 
 .upcoming_event_checkbox {
