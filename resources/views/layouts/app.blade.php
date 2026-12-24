@@ -35,7 +35,7 @@
     <div class="navbar">@if($logged_in_user_title){{ $logged_in_user_title }} @endif<a href="/profile/{{ Auth::user()->id}}/{{ preg_replace('/ /', '-', Auth::user()->name) }}">{{ Auth::user()->name }}</a>@if($logged_in_user_missions_completed) [{{ $logged_in_user_missions_completed }}]@endif</div>
     &middot;
     @php ($editor_appearance = \App\Appearance::profileEditorAppearance())
-    <div class="navbar"><a href="{{ $editor_appearance ? route('event-profile.edit', ['event_class' => $editor_appearance->value]) : url('/profile/edit') }}">Edit profile</a></div>
+    <div class="navbar"><a href="{{ $editor_appearance ? route('event-profile.edit', ['event_class' => $editor_appearance->value]) : url('/profile/edit') }}">{{ $editor_appearance ? 'Edit ' . $editor_appearance->name . ' profile' : 'Edit profile' }}</a></div>
     &middot;
     <div class="navbar"><a href="/image/upload">Upload images</a></div>
     @if (Auth::user()->number_photos)
