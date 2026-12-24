@@ -22,6 +22,16 @@ enum Appearance: string
 
     public static function current(): self
     {
+        return self::tryFrom(self::selectedEvent()->event_class ?? '') ?? self::Corporate;
+    }
+
+    public static function profileEditorAppearance(): ?self
+    {
+        return self::selectedEvent()?->signed_up ? self::current() : null;
+    }
+
+    private static function selectedEvent(): ?object
+    {
         $attributes = request()->attributes;
         if ($attributes->has(self::class)) {
             return $attributes->get(self::class);
@@ -29,18 +39,17 @@ enum Appearance: string
 
         // A signup takes priority over public events, including for private events.
         $event = DB::selectOne('
-            select event.event_class
+            select event.event_class, (attending.event_id is not null) as signed_up
             from event
             left join attending on attending.event_id = event.event_id and attending.user_id = ?
             where event.event_date >= curdate()
                 and (attending.event_id is not null or event.public = 1)
-            order by (attending.event_id is not null) desc, event.event_date, event.event_id
+            order by signed_up desc, event.event_date, event.event_id
             limit 1
         ', [Auth::id()]);
 
-        $appearance = self::tryFrom($event->event_class ?? '') ?? self::Corporate;
-        $attributes->set(self::class, $appearance);
+        $attributes->set(self::class, $event);
 
-        return $appearance;
+        return $event;
     }
 }
