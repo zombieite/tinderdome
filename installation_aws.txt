@@ -206,8 +206,8 @@ https://us-east-2.console.aws.amazon.com/ec2/v2/home?region=us-east-2#Instances:
 # Instance state -> Reboot instance
 # Put in .env
 SIGNUP_CODE="<fill in current code>"
-# Valid appearances are corporate, neotropolis, and wasteland. The default is corporate.
-APPEARANCE="corporate"
+# Appearance follows the earliest upcoming signup or, otherwise, the earliest upcoming public event.
+# Use event_class wasteland, neotropolis, or corporate. Unknown classes and no upcoming event use corporate.
 # Upgrading
 cat /etc/os-release
 sudo dnf check-update
