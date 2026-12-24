@@ -66,7 +66,6 @@ class ProfileController extends Controller
         $ok_to_mark_user_found           = null;
         $event_long_name                 = null;
         $match_knows_you_are_their_match = null;
-        $curse_interface                 = 0;
         $recently_updated_users          = [];
         $bounty_hunt                     = null;
 
@@ -85,7 +84,6 @@ class ProfileController extends Controller
                 $recently_updated_users = \App\Util::recently_updated_users( $logged_in_user_id, 1 );
             }
 
-            $curse_interface = \App\Util::is_wastelander( $logged_in_user_id );
 
             $choice_result = DB::select('select choice from choose where chooser_id = ? and chosen_id = ?', [$logged_in_user_id, $profile_id]);
             if ($choice_result) {
@@ -242,7 +240,6 @@ class ProfileController extends Controller
             'event_long_name'                    => $event_long_name,
             'ok_to_mark_user_found'              => $ok_to_mark_user_found,
             'match_knows_you_are_their_match'    => $match_knows_you_are_their_match,
-            'curse_interface'                    => $curse_interface,
             'recently_updated_users'             => $recently_updated_users,
             'video_id'                           => $video_id,
             'ok_to_mark_user_found'              => $ok_to_mark_user_found,

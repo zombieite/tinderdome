@@ -23,7 +23,7 @@
     If you find them and meet them in person let us know. This will mark your mission as complete.
 	<br>
     @if ($ok_to_mark_user_found)
-    	@include('rating_form', ['action' => '/profile/compatible?', 'user_id_to_rate' => $unchosen_user_id, 'current_choice' => $choice, 'curse_interface' => $curse_interface])
+        @include('rating_form', ['action' => '/profile/compatible?', 'user_id_to_rate' => $unchosen_user_id, 'current_choice' => $choice])
     @endif
     @if ($recently_updated_users)
         <br><a href="/profile/{{ $recently_updated_users[0]->id }}/{{ $recently_updated_users[0]->wasteland_name_hyphenated }}?review=1" class="bright">Review another recently-updated profile</a><br>

@@ -8,6 +8,15 @@ enum Appearance: string
     case Neotropolis = 'neotropolis';
     case Corporate = 'corporate';
 
+    public function strongApprovalLabel(): string
+    {
+        return match ($this) {
+            self::Corporate => 'Heck yeah',
+            self::Wasteland => 'Fuck yeah',
+            self::Neotropolis => 'Zark yeah',
+        };
+    }
+
     public static function current(): self
     {
         $setting = env('APPEARANCE');

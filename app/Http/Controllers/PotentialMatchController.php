@@ -20,7 +20,6 @@ class PotentialMatchController extends Controller
         $profiles                                 = [];
         $all_users                                = [];
         $nos_left                                 = \App\Util::nos_left_for_user( $logged_in_user_id );
-        $curse_interface                          = \App\Util::is_wastelander( $logged_in_user_id );
         $not_signed_up                            = false;
         $bounty_hunt                              = false;
 
@@ -153,7 +152,6 @@ class PotentialMatchController extends Controller
             'logged_in_user_id'             => $logged_in_user_id,
             'profiles_found_count'          => $profiles_found_count,
             'titles'                        => $titles,
-            'curse_interface'               => $curse_interface,
             'show_met'                      => $show_met,
             'not_signed_up'                 => $not_signed_up,
             'bounty_hunt'                   => $bounty_hunt,

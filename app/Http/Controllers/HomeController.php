@@ -51,7 +51,6 @@ class HomeController extends Controller
             }
         }
 
-        $curse_interface           = \App\Util::is_wastelander( $logged_in_user_id );
         $random_ok                 = $logged_in_user->random_ok;
 
         if (isset($_POST['comment_id'])) {
@@ -217,7 +216,6 @@ class HomeController extends Controller
             'comments_to_approve'                 => $comments_to_approve,
             'success_message'                     => $success_message,
             'upcoming_events_and_signup_status'   => $upcoming_events_and_signup_status,
-            'curse_interface'                     => $curse_interface,
             'random_ok'                           => $random_ok,
             'recently_updated_users'              => $recently_updated_users,
             'titles'                              => $titles,
