@@ -1,4 +1,4 @@
-@php ($appearance = \App\Appearance::current())
+@php ($appearance = $appearance_override ?? \App\Appearance::current())
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>

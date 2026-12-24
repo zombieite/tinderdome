@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.app', ['appearance_override' => $event_appearance])
 @section('content')
 
 <h1>Edit your {{ ucfirst($event_appearance->value) }} profile</h1>
