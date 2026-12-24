@@ -15,10 +15,10 @@ class ProfileController extends Controller
 {
     public function showById($profile_id)
     {
-        return $this->show($profile_id, use_event_profile: true);
+        return $this->show($profile_id, Appearance::current());
     }
 
-    private function show($profile_id, $unchosen_user = null, $count_left = null, $count_with_same_name = 0, $ok_to_mark_user_found = true, bool $use_event_profile = false)
+    private function show($profile_id, Appearance $appearance, $unchosen_user = null, $count_left = null, ?string $match_event_id = null)
     {
         $profile = null;
         if ($unchosen_user) {
@@ -48,9 +48,8 @@ class ProfileController extends Controller
             abort(404);
         }
 
-        $appearance = $use_event_profile ? Appearance::current() : null;
-        $event_profile = $appearance ? Util::event_profile_query($profile->id, $appearance)
-            ->first(['name', 'description', 'how_to_find_me', 'number_photos']) : null;
+        $event_profile = Util::event_profile_query($profile->id, $appearance)
+            ->first(['name', 'description', 'how_to_find_me', 'number_photos']);
         $photo_appearance = ($event_profile->number_photos ?? 0) > 0 ? $appearance : null;
         $wasteland_name = $event_profile->name ?? $profile->name;
 
@@ -70,6 +69,7 @@ class ProfileController extends Controller
         $match_knows_you_are_their_match = null;
         $recently_updated_users          = [];
         $bounty_hunt                     = null;
+        $count_with_same_name            = 0;
 
         // If we have a logged in user (not someone looking at Firebird's profile)
         if ($logged_in_user_id && $logged_in_user) {
@@ -105,7 +105,8 @@ class ProfileController extends Controller
                 where
                     user_id = ?
                     and user_id_of_match = ?
-            ', [$logged_in_user_id, $profile_id]);
+                    and (? is null or attending.event_id = ?)
+            ', [$logged_in_user_id, $profile_id, $match_event_id, $match_event_id]);
             if ($match_result) {
                 $match                                  = array_shift($match_result);
                 $event_long_name                        = $match->event_long_name;
@@ -113,9 +114,22 @@ class ProfileController extends Controller
                 $is_my_match                            = true;
                 $ok_to_mark_user_found                  = $match->ok_to_mark_user_found;
 
+                if ($match_event_id !== null) {
+                    $count_with_same_name = DB::table('attending')
+                        ->join('users', 'users.id', '=', 'attending.user_id')
+                        ->leftJoin('event_profiles', function ($join) use ($appearance) {
+                            $join->on('event_profiles.user_id', '=', 'users.id')
+                                ->where('event_profiles.event_class', $appearance->value);
+                        })
+                        ->where('attending.event_id', $match_event_id)
+                        ->where('users.id', '!=', $profile_id)
+                            ->whereRaw('coalesce(event_profiles.name, convert(users.name using utf8mb4) collate utf8mb4_unicode_ci) = ?', [$wasteland_name])
+                        ->count();
+                }
+
                 // This tells our match that we have logged in and looked at their profile and realized they are our match
-                if (DB::select('select attending_id from attending where user_id = ? and user_id_of_match = ? and match_requested is null', [$logged_in_user_id, $profile_id])) {
-                    DB::update('update attending set match_requested = now() where user_id = ? and user_id_of_match = ?', [$logged_in_user_id, $profile_id]);
+                if (DB::select('select attending_id from attending where user_id = ? and user_id_of_match = ? and (? is null or event_id = ?) and match_requested is null', [$logged_in_user_id, $profile_id, $match_event_id, $match_event_id])) {
+                    DB::update('update attending set match_requested = now() where user_id = ? and user_id_of_match = ? and (? is null or event_id = ?)', [$logged_in_user_id, $profile_id, $match_event_id, $match_event_id]);
                 }
 
                 // This checks to see if they have logged in to check that we are their match
@@ -127,8 +141,9 @@ class ProfileController extends Controller
                     where
                         user_id = ?
                         and user_id_of_match = ?
+                        and (? is null or event_id = ?)
                         and match_requested is not null
-                ', [$profile_id, $logged_in_user_id]);
+                ', [$profile_id, $logged_in_user_id, $match_event_id, $match_event_id]);
             }
 
             // Find number of No's left
@@ -209,6 +224,7 @@ class ProfileController extends Controller
         $video_id                           = $profile->video_id;
 
         return view('profile', [
+            'appearance_override'                => $appearance,
             'profile_id'                         => $profile_id,
             'wasteland_name'                     => $wasteland_name,
             'gender'                             => $gender,
@@ -523,15 +539,14 @@ class ProfileController extends Controller
 
     public function showFirebird()
     {
-        return $this->show(Util::SITE_OWNER_USER_ID, use_event_profile: true);
+        return $this->show(Util::SITE_OWNER_USER_ID, Appearance::current());
     }
 
     public function match()
     {
         $user                   = Auth::user();
         $logged_in_user_id      = Auth::id();
-        $event_id               = $_GET['event_id'];
-        $match_name             = null;
+        $event_id               = $_GET['event_id'] ?? '';
         $match_id               = null;
 
         if (\App\Util::is_site_owner($logged_in_user_id) && isset($_GET['masquerade'])) {
@@ -554,16 +569,12 @@ class ProfileController extends Controller
             select
                 user_id,
                 user_id_of_match,
-                users_1.name user_1_name,
-                users_2.name user_2_name,
-                event_long_name,
-                bounty_hunt,
-                if(event_date < curdate(), 1, 0) ok_to_mark_user_found
+                event.event_long_name,
+                event.event_class,
+                event.bounty_hunt
             from
                 attending
                 join event on attending.event_id = event.event_id
-                left join users users_1 on (user_id = users_1.id)
-                left join users users_2 on (user_id_of_match = users_2.id)
             where
                 attending.event_id = ?
                 and user_id = ?
@@ -571,13 +582,16 @@ class ProfileController extends Controller
         $match           = array_shift($match_array);
         $event_long_name = $match ? $match->event_long_name : '';
         $bounty_hunt = $match ? (bool) $match->bounty_hunt : false;
-        $ok_to_mark_user_found = $match ? $match->ok_to_mark_user_found : true;
+        $event_class = $match->event_class
+            ?? DB::table('event')->where('event_id', $event_id)->where('public', 1)->value('event_class');
+        $appearance = Appearance::tryFrom($event_class ?? '') ?? Appearance::Corporate;
 
         if ($match && $match->user_id_of_match) {
             // All good
         } else {
             $time_until_can_re_request_match = ceil(\App\Util::time_until_can_re_request_match( $logged_in_user_id, $event_id ) / 60);
             return view('nomatch', [
+                'appearance_override'             => $appearance,
                 'matches_done'                    => $matches_done,
                 'event'                           => $event_long_name,
                 'event_id'                        => $event_id,
@@ -588,13 +602,10 @@ class ProfileController extends Controller
         }
 
         if ($match->user_id === $logged_in_user_id) {
-            //Log::debug("User 1 '".$match->user_1."' === user id '$logged_in_user_id'");
             $match_id   = $match->user_id_of_match;
-            $match_name = $match->user_2_name;
         } else {
             die("Could not look up match for user '$logged_in_user_id'");
         }
-        //Log::debug("Match found for user '$logged_in_user_id' is '$match_name' id '$match_id'");
 
         $logged_in_users_rating_of_this_user = null;
         if ($match_id) {
@@ -619,6 +630,7 @@ class ProfileController extends Controller
 
         if ($deleted_match_or_match_said_no) {
             return view('nomatch', [
+                'appearance_override'                => $appearance,
                 'matches_done'                        => $matches_done,
                 'event'                               => $event_long_name,
                 'event_id'                            => $event_id,
@@ -629,17 +641,7 @@ class ProfileController extends Controller
             ]);
         }
 
-        $users_with_same_name = DB::select('
-            select users.id
-            from users
-            join attending on attending.user_id = users.id
-            where users.name = ?
-                and users.id != ?
-                and attending.event_id = ?
-        ', [$match_name, $match_id, $event_id]);
-        $count_with_same_name = count($users_with_same_name);
-
-        return $this->show($match_id, null, null, $count_with_same_name, $ok_to_mark_user_found);
+        return $this->show($match_id, $appearance, match_event_id: $event_id);
     }
 
     public function compatible()
@@ -663,7 +665,7 @@ class ProfileController extends Controller
         }
 
         if ($unrated_user) {
-            return $this->show($unrated_user->id, $unrated_user, $count_left, use_event_profile: true);
+            return $this->show($unrated_user->id, Appearance::current(), $unrated_user, $count_left);
         }
 
         return redirect('/');
