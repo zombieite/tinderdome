@@ -8,6 +8,10 @@ Route::get( '/heads-will-rock-a-chronicle-of-postapocalyptic-mayhem',      'App\
 Route::get( '/profile/Firebird',                                           'App\Http\Controllers\ProfileController@showFirebird');
 Route::get('/profile-photo/{profile_id}/{photo_number}', 'App\Http\Controllers\ImageController@showProfilePhoto')
     ->where(['profile_id' => '[1-9][0-9]{0,9}', 'photo_number' => '[1-9][0-9]{0,9}']);
+// The controller allows guest access only for the site owner's themed photos.
+Route::get('/profile-photo/{profile_id}/{event_class}/{photo_number}', 'App\Http\Controllers\ImageController@showEventProfilePhoto')
+    ->where(['profile_id' => '[1-9][0-9]{0,9}', 'photo_number' => '[1-9][0-9]{0,9}'])
+    ->name('event-profile.photo');
 Route::get('/leaderboard-photo/{rank}', 'App\Http\Controllers\ImageController@showLeaderboardPhoto')
     ->where('rank', '[1-9][0-9]*');
 Route::get( '/event/{event_id}/{event_long_name}',                         'App\Http\Controllers\EventController@event');
@@ -34,9 +38,6 @@ Route::view('/heads-will-rock-a-chronicle-of-postapocalyptic-mayhem/chapter-7-de
 Auth::routes(['reset' => false]);
 
 // Visible to logged in users only
-Route::get('/profile-photo/{profile_id}/{event_class}/{photo_number}', 'App\Http\Controllers\ImageController@showEventProfilePhoto')
-    ->where(['profile_id' => '[1-9][0-9]{0,9}', 'photo_number' => '[1-9][0-9]{0,9}'])
-    ->middleware('auth')->name('event-profile.photo');
 Route::get( '/match-me',                              'App\Http\Controllers\MatchController@match_me'                )->middleware('auth');
 Route::get( '/hunt',                                  'App\Http\Controllers\HuntController@hunt'                     )->middleware('auth');
 Route::get( '/admin-match',                           'App\Http\Controllers\AdminMatchController@admin_match'        )->middleware('auth');

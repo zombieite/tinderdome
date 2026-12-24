@@ -523,7 +523,7 @@ class ProfileController extends Controller
 
     public function showFirebird()
     {
-        return $this->show(1);
+        return $this->show(Util::SITE_OWNER_USER_ID, use_event_profile: true);
     }
 
     public function match()
