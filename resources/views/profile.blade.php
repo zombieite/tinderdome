@@ -17,18 +17,6 @@
     <span class="labelclass">Missions completed:</span> {{ $missions_completed }}<br>
 @endif
 
-@if ($show_how_to_find_me)
-	@if (\App\Util::is_site_owner($profile_id))
-	@else
-        @if (!$is_me && $how_to_find_me && !$bounty_hunt)
-    		<span class="labelclass">Do not share screenshots of this page. This information is confidential.</span>
-        @endif
-	@endif
-	@if ($how_to_find_me && !$bounty_hunt)
-		<span class="labelclass">How to find {{ $wasteland_name }}:</span><br><div class="profile_search_block"><span class="bright">{{ $how_to_find_me }}</span></div><br><br>
-	@endif
-@endif
-
 @if ($share_info)
 	<h3><a href="mailto:{{ $share_info }}" class="bright">{{ $share_info }}</a></h3>
 @endif
@@ -63,6 +51,18 @@
 	@endphp
 	<a target="_blank" href="{{ $photo_url }}"><img src="{{ $photo_url }}" style="max-width:100%;"></a>
 @endfor
+<br><br>
+@if ($show_how_to_find_me)
+	@if (\App\Util::is_site_owner($profile_id))
+	@else
+        @if (!$is_me && $how_to_find_me && !$bounty_hunt)
+    		<span class="labelclass">Do not share screenshots of this page. This information is confidential.</span>
+        @endif
+	@endif
+	@if ($how_to_find_me && !$bounty_hunt)
+		<span class="labelclass">How to find {{ $wasteland_name }}:</span><br><div class="profile_search_block"><span class="bright">{{ $how_to_find_me }}</span></div><br><br>
+	@endif
+@endif
 
 @if ($we_know_each_other)
     <br><br>@include('comment_form', ['action' => '/profile/comment', 'user_id_to_rate' => $unchosen_user_id])
