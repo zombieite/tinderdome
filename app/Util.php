@@ -9,6 +9,7 @@ use Log;
 class Util {
 
     const SITE_OWNER_USER_ID = 1;
+    const RESERVED_FIREBIRD_NAME_MESSAGE = 'Only the site owner can be named Firebird.';
     // User IDs 1 through this value are reserved for the owner and test accounts.
     const MAX_RESERVED_TEST_USER_ID = 10;
     const PUBLIC_LEADERBOARD_SIZE = 10;
@@ -21,6 +22,10 @@ class Util {
 
     public static function is_site_owner($user_id) {
         return self::user_id_as_integer($user_id) === self::SITE_OWNER_USER_ID;
+    }
+
+    public static function is_firebird_name_reserved_for($name, $user_id = null) {
+        return !self::is_site_owner($user_id) && preg_match('/irebird/i', $name) === 1;
     }
 
     public static function profile_visibility($profile_id, $viewer, $viewing_as_id = null) {

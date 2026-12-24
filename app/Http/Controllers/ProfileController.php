@@ -277,9 +277,9 @@ class ProfileController extends Controller
             'how_to_find_me' => ['nullable', 'string', 'max:200'],
         ]);
 
-        if (!Util::is_site_owner($user->id) && preg_match('/irebird/i', $fields['name'])) {
+        if (Util::is_firebird_name_reserved_for($fields['name'], $user->id)) {
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'name' => 'Only the site owner can be named Firebird.',
+                'name' => Util::RESERVED_FIREBIRD_NAME_MESSAGE,
             ]);
         }
 
@@ -413,9 +413,8 @@ class ProfileController extends Controller
             $video_id = '';
         }
 
-        if (!\App\Util::is_site_owner($profile_id) && preg_match('/irebird/i', $wasteland_name)) {
-            $wasteland_name = NULL;
-            $update_errors .= 'Invalid username';
+        if (Util::is_firebird_name_reserved_for($wasteland_name, $profile_id)) {
+            $update_errors = trim($update_errors . ' ' . Util::RESERVED_FIREBIRD_NAME_MESSAGE);
         }
 
         $wasteland_name_hyphenated = preg_replace('/\s/', '-', $wasteland_name);

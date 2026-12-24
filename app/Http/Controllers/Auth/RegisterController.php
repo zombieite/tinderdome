@@ -55,12 +55,11 @@ class RegisterController extends Controller
             $video_id = '';
         }
 
-		if (preg_match('/irebird/i', $wasteland_name)) {
-			$wasteland_name = NULL;
-			abort(403, 'Only the site owner can be named Firebird');
-		}
-
         $wasteland_name         = preg_replace('/[^\x20-\x7E]/', '', $wasteland_name);
+        if (Util::is_firebird_name_reserved_for($wasteland_name)) {
+            abort(403, Util::RESERVED_FIREBIRD_NAME_MESSAGE);
+        }
+
         $signup_code            = trim(preg_replace('/[^\x20-\x7E]/', '', $signup_code));
 
         $signup_code = strtolower($signup_code);
