@@ -663,7 +663,7 @@ class ProfileController extends Controller
         }
 
         if ($unrated_user) {
-            return $this->show($unrated_user->id, $unrated_user, $count_left, null);
+            return $this->show($unrated_user->id, $unrated_user, $count_left, use_event_profile: true);
         }
 
         return redirect('/');
