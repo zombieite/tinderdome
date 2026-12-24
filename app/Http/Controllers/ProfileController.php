@@ -13,7 +13,12 @@ use Log;
 
 class ProfileController extends Controller
 {
-    public function show($profile_id, $wasteland_name_from_url, $unchosen_user = null, $count_left = null, $count_with_same_name = 0, $ok_to_mark_user_found = true)
+    public function showById($profile_id)
+    {
+        return $this->show($profile_id);
+    }
+
+    private function show($profile_id, $unchosen_user = null, $count_left = null, $count_with_same_name = 0, $ok_to_mark_user_found = true)
     {
         $profile = null;
         if ($unchosen_user) {
@@ -27,7 +32,6 @@ class ProfileController extends Controller
             abort(404);
         }
 
-        $wasteland_name_from_url = preg_replace('/-/', ' ', $wasteland_name_from_url);
         $logged_in_user          = Auth::user();
         $logged_in_user_id       = Auth::id();
 
@@ -45,13 +49,6 @@ class ProfileController extends Controller
         }
 
         $wasteland_name = $profile->name;
-
-        // If the name in database has hyphens we have to drop them because we dropped them all from the URL name
-        $wasteland_name_no_hyphens = preg_replace('/-/', ' ', $wasteland_name);
-        if ($wasteland_name_from_url !== $wasteland_name_no_hyphens) {
-            Log::debug("URL name '$wasteland_name_from_url' does not match no-hyphens name '$wasteland_name_no_hyphens'");
-            abort(404);
-        }
 
         $is_me                           = false;
         $image_query_string              = '';
@@ -523,7 +520,7 @@ class ProfileController extends Controller
 
     public function showFirebird()
     {
-        return $this->show(1, 'Firebird');
+        return $this->show(1);
     }
 
     public function match()
@@ -639,7 +636,7 @@ class ProfileController extends Controller
         ', [$match_name, $match_id, $event_id]);
         $count_with_same_name = count($users_with_same_name);
 
-        return $this->show($match_id, $match_name, null, null, $count_with_same_name, $ok_to_mark_user_found);
+        return $this->show($match_id, null, null, $count_with_same_name, $ok_to_mark_user_found);
     }
 
     public function compatible()
@@ -663,7 +660,7 @@ class ProfileController extends Controller
         }
 
         if ($unrated_user) {
-            return $this->show($unrated_user->id, $unrated_user->name, $unrated_user, $count_left, null);
+            return $this->show($unrated_user->id, $unrated_user, $count_left, null);
         }
 
         return redirect('/');

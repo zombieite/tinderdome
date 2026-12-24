@@ -41,7 +41,8 @@ Route::get('/profile/edit/{event_class}', 'App\Http\Controllers\ProfileControlle
     ->middleware('auth')->name('event-profile.edit');
 Route::post('/profile/edit/{event_class}', 'App\Http\Controllers\ProfileController@updateEventProfile')
     ->middleware('auth')->name('event-profile.update');
-Route::get( '/profile/{profile_id}/{wasteland_name}', 'App\Http\Controllers\ProfileController@show'                  )->middleware('auth');
+Route::get('/profile/{profile_id}/{nickname?}', 'App\Http\Controllers\ProfileController@showById')
+    ->whereNumber('profile_id')->middleware('auth');
 Route::get( '/profile/edit',                          'App\Http\Controllers\ProfileController@edit'                  )->middleware('auth');
 Route::get( '/profile/delete',                        'App\Http\Controllers\ProfileController@deleteConfirmation'    )->middleware('auth');
 Route::get( '/profile/compatible',                    'App\Http\Controllers\ProfileController@compatible'            )->middleware('auth');
