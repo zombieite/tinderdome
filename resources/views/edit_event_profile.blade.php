@@ -7,6 +7,7 @@
     <p>{{ session('event_photo_notice') }}</p>
 @endif
 <p><a href="{{ route('event-profile.photos', ['event_class' => $event_appearance->value]) }}">Manage {{ ucfirst($event_appearance->value) }} photos</a></p>
+<p><a href="{{ url('/profile/edit') }}">Default profile and account settings</a></p>
 
 @if (session('event_profile_saved'))
     <p>Event profile saved.</p>
