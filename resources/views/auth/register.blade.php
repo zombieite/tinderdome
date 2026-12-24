@@ -10,6 +10,15 @@
 	<h2 class="bright">The profile description cannot be longer than 2000 characters.</h2>
 @endif
 
+@if (isset($event_profile_appearances) && $event_profile_appearances->isNotEmpty())
+	<p>To edit your event-specific profiles:</p>
+	<ul>
+		@foreach ($event_profile_appearances as $appearance)
+			<li><a href="{{ route('event-profile.edit', ['event_class' => $appearance->value]) }}">Edit {{ $appearance->name }} profile</a></li>
+		@endforeach
+	</ul>
+@endif
+
 <form method="POST" action="@guest {{ route('register') }} @endguest" enctype="multipart/form-data">
 {{ csrf_field() }}
 

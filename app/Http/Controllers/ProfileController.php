@@ -328,6 +328,7 @@ class ProfileController extends Controller
         $max_title                       = $missions_completed;
         if ($max_title >= count($titles)) { $max_title = count($titles) - 1; } 
         return view('auth/register', [
+            'event_profile_appearances'  => $this->savedEventProfileAppearances($profile_id),
             'email'                      => $email,
             'share_info_with_favorites'  => $share_info_with_favorites,
             'wasteland_name'             => $wasteland_name,
@@ -452,6 +453,7 @@ class ProfileController extends Controller
         }
 
         return view('auth/register', [
+            'event_profile_appearances' => $this->savedEventProfileAppearances($profile_id),
             'email'                     => $email,
             'share_info_with_favorites' => $share_info_with_favorites,
             'wasteland_name'            => $wasteland_name,
@@ -474,6 +476,16 @@ class ProfileController extends Controller
             'update_errors'             => $update_errors,
             'video_id'                  => $video_id,
         ]);
+    }
+
+    private function savedEventProfileAppearances(int $user_id)
+    {
+        return DB::table('event_profiles')
+            ->where('user_id', $user_id)
+            ->orderBy('event_class')
+            ->pluck('event_class')
+            ->map(fn ($event_class) => Appearance::tryFrom($event_class))
+            ->filter();
     }
 
     public function deleteConfirmation()
