@@ -1,3 +1,4 @@
+@php ($appearance = \App\Appearance::current())
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>
@@ -8,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="You Are Awaited">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="{{ $appearance === \App\Appearance::Corporate ? '#f2f4f7' : '#000000' }}">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:type" content="website">
@@ -19,10 +20,10 @@
 <meta property="og:image:height" content="630">
 <meta property="og:description" content="Find thems you're looking for and thems you've lost.">
 <meta name="description" content="Find thems you're looking for and thems you've lost.">
-<link href="{{ env('APPEARANCE') === 'neo' ? '/css/neo.css' : '/css/yaa.css' }}" rel="stylesheet">
+<link href="/css/{{ $appearance->value }}.css" rel="stylesheet">
 </head>
 <body>
-<a href="{{ url('/') }}" style="text-decoration:none;"><img src="{{ env('APPEARANCE') === 'neo' ? '/images/neo-header.png' : '/images/yaa-header.png' }}" style="filter:none;width:100%;max-width:530px;"></a>
+<a href="{{ url('/') }}" style="text-decoration:none;"><img src="/images/{{ $appearance->value }}.png" alt="You Are Awaited" style="filter:none;width:100%;max-width:530px;"></a>
 <br>
 @guest
     <div class="navbar"><a href="{{ route('register') }}">Sign up</a></div>
