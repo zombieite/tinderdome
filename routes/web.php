@@ -34,6 +34,9 @@ Route::view('/heads-will-rock-a-chronicle-of-postapocalyptic-mayhem/chapter-7-de
 Auth::routes(['reset' => false]);
 
 // Visible to logged in users only
+Route::get('/profile-photo/{profile_id}/{event_class}/{photo_number}', 'App\Http\Controllers\ImageController@showEventProfilePhoto')
+    ->where(['profile_id' => '[1-9][0-9]{0,9}', 'photo_number' => '[1-9][0-9]{0,9}'])
+    ->middleware('auth')->name('event-profile.photo');
 Route::get( '/match-me',                              'App\Http\Controllers\MatchController@match_me'                )->middleware('auth');
 Route::get( '/hunt',                                  'App\Http\Controllers\HuntController@hunt'                     )->middleware('auth');
 Route::get( '/admin-match',                           'App\Http\Controllers\AdminMatchController@admin_match'        )->middleware('auth');

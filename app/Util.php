@@ -969,6 +969,12 @@ class Util {
         return;
     }
 
+    public static function event_profile_query($user_id, Appearance $appearance) {
+        return DB::table('event_profiles')
+            ->where('user_id', $user_id)
+            ->where('event_class', $appearance->value);
+    }
+
     public static function profile_photo_path($user_id, $photo_number, ?Appearance $appearance = null) {
         $event_suffix = $appearance ? "-{$appearance->value}" : '';
         return base_path("profile-photos/image-$user_id$event_suffix-$photo_number.jpg");

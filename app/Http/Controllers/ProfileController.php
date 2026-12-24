@@ -15,10 +15,10 @@ class ProfileController extends Controller
 {
     public function showById($profile_id)
     {
-        return $this->show($profile_id);
+        return $this->show($profile_id, use_event_profile: true);
     }
 
-    private function show($profile_id, $unchosen_user = null, $count_left = null, $count_with_same_name = 0, $ok_to_mark_user_found = true)
+    private function show($profile_id, $unchosen_user = null, $count_left = null, $count_with_same_name = 0, $ok_to_mark_user_found = true, bool $use_event_profile = false)
     {
         $profile = null;
         if ($unchosen_user) {
@@ -48,7 +48,11 @@ class ProfileController extends Controller
             abort(404);
         }
 
-        $wasteland_name = $profile->name;
+        $appearance = $use_event_profile ? Appearance::current() : null;
+        $event_profile = $appearance ? Util::event_profile_query($profile->id, $appearance)
+            ->first(['name', 'description', 'how_to_find_me', 'number_photos']) : null;
+        $photo_appearance = ($event_profile->number_photos ?? 0) > 0 ? $appearance : null;
+        $wasteland_name = $event_profile->name ?? $profile->name;
 
         $is_me                           = false;
         $image_query_string              = '';
@@ -192,9 +196,9 @@ class ProfileController extends Controller
         $title_index                        = isset($profile->title_index) ? $profile->title_index : 0;
         $height                             = $profile->height;
         $birth_year                         = $profile->birth_year;
-        $description                        = $profile->description;
-        $how_to_find_me                     = $profile->how_to_find_me;
-        $number_photos                      = $profile->number_photos;
+        $description                        = $event_profile->description ?? $profile->description;
+        $how_to_find_me                     = $event_profile->how_to_find_me ?? $profile->how_to_find_me;
+        $number_photos                      = $photo_appearance ? $event_profile->number_photos : $profile->number_photos;
         $hoping_to_find_friend              = true;
         $hoping_to_find_love                = $profile->hoping_to_find_love;
         $hoping_to_find_enemy               = $profile->hoping_to_find_enemy;
@@ -216,6 +220,7 @@ class ProfileController extends Controller
             'how_to_find_me'                     => $how_to_find_me,
             'show_how_to_find_me'                => $show_how_to_find_me,
             'number_photos'                      => $number_photos,
+            'photo_appearance'                   => $photo_appearance,
             'hoping_to_find_friend'              => $hoping_to_find_friend,
             'hoping_to_find_love'                => $hoping_to_find_love,
             'hoping_to_find_enemy'               => $hoping_to_find_enemy,
@@ -251,9 +256,7 @@ class ProfileController extends Controller
         abort_if($appearance === null, 404);
 
         $user = $request->user();
-        $profile = DB::table('event_profiles')
-            ->where('user_id', $user->id)
-            ->where('event_class', $appearance->value)
+        $profile = Util::event_profile_query($user->id, $appearance)
             ->first(['name', 'description', 'how_to_find_me']);
 
         return view('edit_event_profile', [

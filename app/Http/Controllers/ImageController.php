@@ -40,10 +40,14 @@ class ImageController extends Controller
 		return $this->serveProfilePhoto($leader['profile_id'], 1);
 	}
 
-	private function eventProfile($user_id, Appearance $appearance) {
-		return DB::table('event_profiles')
-			->where('user_id', $user_id)
-			->where('event_class', $appearance->value);
+	public function showEventProfilePhoto(Request $request, string $profile_id, string $event_class, string $photo_number) {
+		$appearance = Appearance::tryFrom($event_class);
+		abort_if($appearance === null || Util::profile_visibility($profile_id, $request->user()) !== 'visible', 404);
+
+		$number_photos = Util::event_profile_query($profile_id, $appearance)->value('number_photos');
+		abort_if($photo_number > (int) $number_photos, 404);
+
+		return $this->serveProfilePhoto($profile_id, $photo_number, $appearance);
 	}
 
 	public function previewEventPhoto(Request $request, string $event_class, string $photo_number) {
@@ -51,7 +55,7 @@ class ImageController extends Controller
 		abort_if($appearance === null, 404);
 
 		$user_id = $request->user()->getKey();
-		$number_photos = $this->eventProfile($user_id, $appearance)->value('number_photos');
+		$number_photos = Util::event_profile_query($user_id, $appearance)->value('number_photos');
 		abort_if($photo_number > (int) $number_photos, 404);
 
 		return $this->serveProfilePhoto($user_id, $photo_number, $appearance);
@@ -86,7 +90,7 @@ class ImageController extends Controller
 
 	private function managePhotos(Model $profile, ?Appearance $appearance) {
 		$profile_id = $profile->id;
-		$event_profile_query = $appearance ? $this->eventProfile($profile_id, $appearance) : null;
+		$event_profile_query = $appearance ? Util::event_profile_query($profile_id, $appearance) : null;
 		$event_profile = $event_profile_query?->first(['number_photos']);
 		if ($appearance && !$event_profile) {
 			return redirect()->route('event-profile.edit', ['event_class' => $appearance->value])

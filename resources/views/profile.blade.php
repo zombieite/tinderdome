@@ -60,7 +60,10 @@
 <br><br>
 @for ($i = 1; $i <= $number_photos; $i++)
 	@php
-		$photo_url = "/profile-photo/$profile_id/$i" . $image_query_string;
+		$photo_url = $photo_appearance
+			? route('event-profile.photo', ['profile_id' => $profile_id, 'event_class' => $photo_appearance->value, 'photo_number' => $i], false)
+			: "/profile-photo/$profile_id/$i";
+		$photo_url .= $image_query_string;
 	@endphp
 	<a target="_blank" href="{{ $photo_url }}"><img src="{{ $photo_url }}" style="max-width:100%;"></a>
 @endfor
