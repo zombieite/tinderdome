@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Appearance;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,30 +58,34 @@ class SearchController extends Controller
             $search_for_rating = -1;
         }
 
+        $appearance = Appearance::current();
         $searched_for_users = DB::select("
             select
-                id,
-                name,
-                gender,
-                height,
-                birth_year,
+                users.id,
+                users.name,
+                users.gender,
+                users.height,
+                users.birth_year,
                 users.description,
-                title_index,
-                number_photos,
-                hoping_to_find_love,
-                share_info_with_favorites,
+                users.title_index,
+                users.number_photos,
+                event_profiles.name as themed_name,
+                event_profiles.number_photos as themed_number_photos,
+                users.hoping_to_find_love,
+                users.share_info_with_favorites,
                 c1.choice logged_in_user_choice,
                 c2.choice their_choice,
-                attending_id,
-                if (event_date is not null and event_date < curdate(), 1, 0) ok_to_rate_user
+                attending.attending_id,
+                if (event.event_date is not null and event.event_date < curdate(), 1, 0) ok_to_rate_user
             from
                 users
+                left join event_profiles on (event_profiles.user_id = users.id and event_profiles.event_class = ?)
                 left join choose c1 on (c1.chooser_id = ? and c1.chosen_id = users.id and c1.choice is not null)
                 left join choose c2 on (c2.chooser_id = users.id and c2.chosen_id = ?)
-                left join attending on (user_id = ? and attending.user_id_of_match = id)
+                left join attending on (attending.user_id = ? and attending.user_id_of_match = users.id)
                 left join event on attending.event_id = event.event_id
             where
-                id > ?
+                users.id > ?
                 and c1.choice = ?
                 and
                 (
@@ -90,23 +95,32 @@ class SearchController extends Controller
                 )
             order by
                 c1.choice desc,
-                name
-        ", [ $logged_in_user_id, $logged_in_user_id, $logged_in_user_id, \App\Util::MAX_RESERVED_TEST_USER_ID, $search_for_rating ]);
+                users.name
+        ", [ $appearance->value, $logged_in_user_id, $logged_in_user_id, $logged_in_user_id, \App\Util::MAX_RESERVED_TEST_USER_ID, $search_for_rating ]);
 
         foreach ($searched_for_users as $profile) {
-            $profile_id                = $profile->id;;
-            $wasteland_name            = $profile->name;
+            $profile_id                = $profile->id;
+            $wasteland_name            = $profile->themed_name ?? $profile->name;
             $gender                    = $profile->gender;
             $height                    = $profile->height;
             $birth_year                = $profile->birth_year;
             $title_index               = isset($profile->title_index) ? $profile->title_index : 0;
             $description               = $profile->description;
             $number_photos             = $profile->number_photos;
+            $photo_url                 = null;
+            if ($profile->themed_number_photos > 0) {
+                $number_photos = $profile->themed_number_photos;
+                $photo_url = route('event-profile.photo', [
+                    'profile_id' => $profile_id,
+                    'event_class' => $appearance->value,
+                    'photo_number' => 1,
+                ], false);
+            }
             $logged_in_user_choice     = $profile->logged_in_user_choice;
             $their_choice              = $profile->their_choice;
             $ok_to_rate_user           = $profile->attending_id ? $profile->ok_to_rate_user : 1;
             $missions_completed        = \App\Util::missions_completed( $profile_id );
-            $wasteland_name_hyphenated = preg_replace('/\s/', '-', $wasteland_name);
+            $wasteland_name_hyphenated = preg_replace('/\s/', '-', $profile->name);
 
             $profile = [
                 'profile_id'                => $profile_id,
@@ -118,6 +132,7 @@ class SearchController extends Controller
                 'birth_year'                => $birth_year,
                 'description'               => $description,
                 'number_photos'             => $number_photos,
+                'photo_url'                 => $photo_url,
                 'logged_in_user_choice'     => $logged_in_user_choice,
                 'their_choice'              => $their_choice,
                 'logged_in_user_choice'     => $logged_in_user_choice,
@@ -132,6 +147,7 @@ class SearchController extends Controller
         //Log::debug("Found $profiles_found_count profiles");
 
         return view('search', [
+            'appearance_override'          => $appearance,
             'profiles'                      => $profiles,
             'nos_left'                      => $nos_left,
             'logged_in_user_id'             => $logged_in_user_id,
