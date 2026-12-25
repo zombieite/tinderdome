@@ -64,7 +64,10 @@
                         @endif
                         <td>
                             @if (!$upcoming_event->bounty_hunt && (int) $upcoming_event->rematch_eligible === 1 && !$upcoming_event->user_id_of_match)
-                                <a class="bright" href="/profile/match?event_id={{ $upcoming_event->event_id }}">Your match is no longer available.</a>
+                                Your match is no longer available.
+                                @if ($upcoming_event->can_claim_match)
+                                    <a class="bright" href="/match-me?event_id={{ $upcoming_event->event_id }}">Request a new match.</a>
+                                @endif
                             @elseif (\App\Util::rematch_denied($upcoming_event->rematch_eligible))
                                 You can’t request another match for this event.
                             @elseif ($upcoming_event->user_id_of_match)
