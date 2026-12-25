@@ -45,7 +45,7 @@ Route::get('/profile/edit/{event_class}', 'App\Http\Controllers\ProfileControlle
     ->middleware('auth')->name('event-profile.edit');
 Route::post('/profile/edit/{event_class}', 'App\Http\Controllers\ProfileController@updateEventProfile')
     ->middleware('auth')->name('event-profile.update');
-Route::get('/profile/{profile_id}/{nickname?}', 'App\Http\Controllers\ProfileController@showById')
+Route::get('/profile/{profile_id}', 'App\Http\Controllers\ProfileController@showById')
     ->whereNumber('profile_id')->middleware('auth');
 Route::get( '/profile/edit',                          'App\Http\Controllers\ProfileController@edit'                  )->middleware('auth');
 Route::get( '/profile/delete',                        'App\Http\Controllers\ProfileController@deleteConfirmation'    )->middleware('auth');
@@ -68,7 +68,6 @@ Route::delete('/profile/comment/{comment_id}',        'App\Http\Controllers\Prof
 Route::delete('/profile/delete',                      'App\Http\Controllers\ProfileController@deleteAccount'         )->middleware('auth');
 Route::post('/image/upload',                          'App\Http\Controllers\ImageController@upload'                  )->middleware('auth');
 Route::post('/profile/edit',                          'App\Http\Controllers\ProfileController@update'                )->middleware('auth');
-Route::post('/profile/{profile_id}/{wasteland_name}', 'App\Http\Controllers\ProfileController@compatible'            )->middleware('auth');
 Route::post('/search',                                'App\Http\Controllers\SearchController@update_rating'          )->middleware('auth');
 Route::post('/potential-match',                       'App\Http\Controllers\PotentialMatchController@update_rating'  )->middleware('auth');
 Route::post('/match-me',                              'App\Http\Controllers\MatchController@match_me'                )->middleware('auth');
