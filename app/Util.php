@@ -298,7 +298,6 @@ class Util {
 
     public static function upcoming_events_with_pretty_name_and_date_and_signup_status( $user, $event_id = null, $event_name = null ) {
 		$user_id                  = $user->id;
-		$min_signups_to_run_event = \App\Util::min_signups_to_run_event();
 		$max_event_days_away      = \App\Util::max_event_days_away();
 		$dbewEcgm                 = \App\Util::days_before_event_when_everyone_can_get_match();
 		$dbewTRcgm                = \App\Util::days_before_event_when_top_ranked_can_get_match();
@@ -347,19 +346,7 @@ class Util {
             $event_name_hyphenated = $event_result->event_name;
             $event_name_hyphenated = preg_replace('/\s+/', '-', $event_name_hyphenated);
             $event_result->event_name_hyphenated = $event_name_hyphenated;
-			$event_count_result = DB::select('
-				select
-					count(*) event_count
-				from
-					attending
-					join users on user_id = users.id
-				where
-                    user_id > ?
-					and event_id = ?
-			', [self::MAX_RESERVED_TEST_USER_ID, $event_result->event_id]);
-			$count                              = $event_count_result[0]->event_count;
-			$event_result->attending_count      = $count;
-			$event_result->signups_still_needed = $count >= $min_signups_to_run_event ? 0 : $min_signups_to_run_event - $count;
+            self::add_event_signup_status($event_result);
 			$event_result->can_claim_match      = false;
             $event_result->already_matched_but_dont_know_it = \App\Util::already_matched_but_dont_know_it($user_id, $event_result->event_id);
             if ($event_result->signups_still_needed) {
@@ -403,7 +390,6 @@ class Util {
     }
 
     public static function upcoming_events_with_pretty_name_and_date( $event_id, $event_name = null ) {
-		$min_signups_to_run_event = \App\Util::min_signups_to_run_event();
 		$max_event_days_away      = \App\Util::max_event_days_away();
 		$dbewEcgm                 = \App\Util::days_before_event_when_everyone_can_get_match();
 		$dbewTRcgm                = \App\Util::days_before_event_when_top_ranked_can_get_match();
@@ -430,24 +416,29 @@ class Util {
             $event_name_hyphenated = $event_result->event_name;
             $event_name_hyphenated = preg_replace('/\s+/', '-', $event_name_hyphenated);
             $event_result->event_name_hyphenated = $event_name_hyphenated;
-			$event_count_result = DB::select('
-				select
-					count(*) event_count
-				from
-					attending
-					join users on user_id = users.id 
-				where
-                    user_id > ?
-					and event_id = ?
-			', [self::MAX_RESERVED_TEST_USER_ID, $event_result->event_id]);
-			$count                              = $event_count_result[0]->event_count;
+            self::add_event_signup_status($event_result);
             $event_result->created_by_name      = '';
-			$event_result->attending_count      = $count;
-			$event_result->signups_still_needed = $count >= $min_signups_to_run_event ? 0 : $min_signups_to_run_event - $count;
 			$event_result->can_claim_match      = false;
             $event_result->already_matched_but_dont_know_it = false;
 		}
 		return $event_results;
+    }
+
+    private static function add_event_signup_status(object $event): void {
+        $status = DB::selectOne('
+            select
+                count(case when attending.user_id > ? then 1 end) as signup_count,
+                count(attending.user_id_of_match) as assignment_count
+            from attending
+            join users on users.id = attending.user_id
+            where attending.event_id = ?
+        ', [self::MAX_RESERVED_TEST_USER_ID, $event->event_id]);
+
+        $event->attending_count = $status->signup_count;
+        // Once matching starts, a lower signup count only blocks it if no assignments remain.
+        $event->signups_still_needed = $status->assignment_count > 0
+            ? 0
+            : max(0, self::min_signups_to_run_event() - $status->signup_count);
     }
 
     public static function events_user_is_attending($user_id) {
