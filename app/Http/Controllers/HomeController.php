@@ -208,8 +208,8 @@ class HomeController extends Controller
                 comment.created_at
             ', [$logged_in_user_id]
         );
-        foreach ($comments_to_approve as $comment) {
-            $comment->commenting_user_wasteland_name_hyphenated = preg_replace('/\s/', '-', $comment->name);
+        if ($comments_to_approve) {
+            Util::add_comment_author_display($comments_to_approve, Appearance::current());
         }
 
         return view('home', [

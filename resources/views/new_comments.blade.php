@@ -5,12 +5,12 @@
         <li>
             <div class="profile_search_block ">
                 <div style="display:inline-block;">
-                    @if ($comment->user_number_photos)
-                        <a href="/profile/{{ $comment->commenting_user_id }}/{{ $comment->commenting_user_wasteland_name_hyphenated }}"><img src="/profile-photo/{{ $comment->commenting_user_id }}/1" style="height:50px;"></a>
+                    @if ($comment->author_photo_url)
+                        <a href="/profile/{{ $comment->commenting_user_id }}/{{ $comment->commenting_user_wasteland_name_hyphenated }}"><img src="{{ $comment->author_photo_url }}" style="height:50px;"></a>
                     @endif
                 </div>
                 <div style="display:inline-block;">
-                    <a href="/profile/{{ $comment->commenting_user_id }}/{{ $comment->commenting_user_wasteland_name_hyphenated }}">{{ $comment->name }}</a>:
+                    <a href="/profile/{{ $comment->commenting_user_id }}/{{ $comment->commenting_user_wasteland_name_hyphenated }}">{{ $comment->author_display_name }}</a>:
                     {{ $comment->comment_content }}
                     <br>
                     <form action="/" method="POST">

@@ -1005,6 +1005,29 @@ class Util {
             ->keyBy(fn ($profile) => $profile->user_id . ':' . $profile->event_class);
     }
 
+    public static function add_comment_author_display(array $comments, Appearance $appearance): void {
+        $author_ids = array_column($comments, 'commenting_user_id');
+        $event_profiles = self::event_profiles_for_appearances(array_fill_keys($author_ids, $appearance));
+
+        foreach ($comments as $comment) {
+            $author_id = $comment->commenting_user_id;
+            $event_profile = $event_profiles->get($author_id . ':' . $appearance->value);
+            $comment->commenting_user_wasteland_name_hyphenated = preg_replace('/\s/', '-', $comment->name);
+            $comment->author_display_name = $event_profile->name ?? $comment->name;
+            $comment->author_photo_url = null;
+
+            if (($event_profile->number_photos ?? 0) > 0) {
+                $comment->author_photo_url = route('event-profile.photo', [
+                    'profile_id' => $author_id,
+                    'event_class' => $appearance->value,
+                    'photo_number' => 1,
+                ], false);
+            } elseif ($comment->user_number_photos > 0) {
+                $comment->author_photo_url = "/profile-photo/$author_id/1";
+            }
+        }
+    }
+
     public static function profile_photo_path($user_id, $photo_number, ?Appearance $appearance = null) {
         $event_suffix = $appearance ? "-{$appearance->value}" : '';
         return base_path("profile-photos/image-$user_id$event_suffix-$photo_number.jpg");

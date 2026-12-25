@@ -186,15 +186,13 @@ class ProfileController extends Controller
                     comment.created_at desc
                 ', [$logged_in_user_id, $profile_id]
             );
-            foreach ($comments as $comment) {
-                $comment->commenting_user_wasteland_name_hyphenated = preg_replace('/\s/', '-', $comment->name);
-            }
         }
 
         $use_match_appearance = $appearance === null && $match !== null;
         $appearance ??= $use_match_appearance
             ? (Appearance::tryFrom($match->event_class ?? '') ?? Appearance::Corporate)
             : Appearance::current();
+        Util::add_comment_author_display($comments, $appearance);
         $show_default_profile = request()->query('default_profile') === '1';
         $event_profile = $show_default_profile ? null : Util::event_profile_query($profile->id, $appearance)
             ->first(['name', 'description', 'how_to_find_me', 'number_photos']);
