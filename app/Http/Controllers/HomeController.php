@@ -136,7 +136,7 @@ class HomeController extends Controller
         //Log::debug("Finding unrated users for user '$logged_in_user_id'");
         $unrated_users = \App\Util::unrated_users( $logged_in_user->id, $logged_in_user->gender_of_match, $logged_in_user->hoping_to_find_love, $logged_in_user->share_info_with_favorites );
         $enjoy_meeting_profiles = $number_photos && count($unrated_users) >= 3
-            ? $this->enjoyMeetingProfiles($logged_in_user->id, array_slice($unrated_users, 0, 6))
+            ? $this->sharedEventProfileCards($logged_in_user->id, array_slice($unrated_users, 0, 6))
             : [];
 
         //Log::debug("Unrated user count: ".count($unrated_users));
@@ -150,6 +150,10 @@ class HomeController extends Controller
                 $users_you_can_comment_on_but_havent = \App\Util::users_you_can_comment_on_but_havent( $logged_in_user->id);
             }
         }
+
+        $have_met_profiles = $number_photos
+            ? $this->sharedEventProfileCards($logged_in_user->id, array_slice($users_who_say_they_know_you, 0, 6), 'user_id')
+            : [];
 
         $mutuals = [];
         if ($logged_in_user->share_info_with_favorites) {
@@ -214,6 +218,7 @@ class HomeController extends Controller
             'number_photos'                       => $number_photos,
             'unrated_users'                       => $unrated_users,
             'enjoy_meeting_profiles'              => $enjoy_meeting_profiles,
+            'have_met_profiles'                   => $have_met_profiles,
             'users_who_say_they_know_you'         => $users_who_say_they_know_you,
             'users_you_can_comment_on_but_havent' => $users_you_can_comment_on_but_havent,
             'matched_to_users'                    => $matched_to_users,
@@ -229,23 +234,27 @@ class HomeController extends Controller
         ]);
     }
 
-    private function enjoyMeetingProfiles(int $viewer_id, array $candidates): array
+    private function sharedEventProfileCards(int $viewer_id, array $candidates, string $id_field = 'id'): array
     {
-        $appearances = Appearance::forSharedUpcomingEvents($viewer_id, array_column($candidates, 'id'));
+        $candidates = array_filter($candidates, fn ($candidate) => $candidate->number_photos);
+        $appearances = Appearance::forSharedUpcomingEvents($viewer_id, array_column($candidates, $id_field));
         $event_profiles = Util::event_profiles_for_appearances($appearances);
         $profiles = [];
         foreach ($candidates as $candidate) {
-            $appearance = $appearances[$candidate->id] ?? null;
-            $event_profile = $appearance ? $event_profiles->get($candidate->id . ':' . $appearance->value) : null;
+            $profile_id = $candidate->{$id_field};
+            $appearance = $appearances[$profile_id] ?? null;
+            $event_profile = $appearance ? $event_profiles->get($profile_id . ':' . $appearance->value) : null;
             $profiles[] = [
+                'user_id' => $profile_id,
+                'bounty_hunt_event' => $candidate->bounty_hunt_event ?? null,
                 'name' => $event_profile->name ?? $candidate->name,
                 'photo_url' => ($event_profile->number_photos ?? 0) > 0
                     ? route('event-profile.photo', [
-                        'profile_id' => $candidate->id,
+                        'profile_id' => $profile_id,
                         'event_class' => $appearance->value,
                         'photo_number' => 1,
                     ], false)
-                    : "/profile-photo/{$candidate->id}/1",
+                    : "/profile-photo/$profile_id/1",
             ];
         }
         return $profiles;
