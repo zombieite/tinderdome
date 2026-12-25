@@ -1,5 +1,5 @@
 <div class="centered_block">
-    @php ($profile_url = isset($wasteland_name_hyphenated) ? "/profile/$user_id/$wasteland_name_hyphenated" : "/profile/$user_id")
+    @php ($profile_url = "/profile/$user_id")
     @if ($photo_url)
         <a href="{{ $profile_url }}"><img src="{{ $photo_url }}" style="height:100px;"></a>
         <br>

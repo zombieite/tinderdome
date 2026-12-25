@@ -119,12 +119,10 @@ class HuntController extends Controller
             $logged_in_user_choice     = $mutual_unmet_match->user_looking_to_be_matcheds_rating_of_this_user;
             $their_choice              = $mutual_unmet_match->this_users_rating_of_user_looking_to_be_matched;
             $missions_completed        = \App\Util::missions_completed( $profile_id );
-            $wasteland_name_hyphenated = preg_replace('/\s/', '-', $mutual_unmet_match->name);
 
             $profile = [
                 'profile_id'                => $profile_id,
                 'wasteland_name'            => $wasteland_name,
-                'wasteland_name_hyphenated' => $wasteland_name_hyphenated,
                 'gender'                    => $gender,
                 'height'                    => $height,
                 'title_index'               => $title_index,

@@ -71,7 +71,7 @@
 	</div>
 </form>
 @if (!$event_appearance && $number_photos > 0)
-	<a href="/profile/{{ $profile_id }}/{{ $wasteland_name_hyphenated }}">View my profile page</a>
+	<a href="/profile/{{ $profile_id }}">View my profile page</a>
 @endif
 
 @endsection

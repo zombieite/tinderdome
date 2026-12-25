@@ -1,7 +1,7 @@
 <div class="profile_search_block">
     <div style="display:inline-block;">
         @if ($profile['photo_url'])
-            <a href="/profile/{{ $profile['profile_id'] }}/{{ $profile['wasteland_name_hyphenated'] }}">
+            <a href="/profile/{{ $profile['profile_id'] }}">
                 <img src="{{ $profile['photo_url'] }}" style="height:100px;" loading="lazy">
             </a>
         @endif
@@ -11,7 +11,7 @@
         @if ($profile['missions_completed'])
             {{ $titles[$profile['title_index']] }}
         @endif
-        <a href="/profile/{{ $profile['profile_id'] }}/{{ $profile['wasteland_name_hyphenated'] }}">{{ $profile['wasteland_name'] }}</a>
+        <a href="/profile/{{ $profile['profile_id'] }}">{{ $profile['wasteland_name'] }}</a>
         @if (isset($profile['event_name']))
             <br>
             Attending {{ $profile['event_name'] }}

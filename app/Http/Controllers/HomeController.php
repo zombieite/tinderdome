@@ -125,8 +125,6 @@ class HomeController extends Controller
             } 
         }
 
-        $wasteland_name                      = $logged_in_user->name;
-        $wasteland_name_hyphenated           = preg_replace('/\s/', '-', $wasteland_name);
         #Log::debug("Home controller gom: '".$logged_in_user->gender_of_match."'");
         $unrated_users                       = [];
         $users_who_say_they_know_you         = [];
@@ -198,7 +196,6 @@ class HomeController extends Controller
                     users.id
             ", [ Util::MAX_RESERVED_TEST_USER_ID, $logged_in_user_id, $appearance->value, $logged_in_user_id ]);
             foreach ($mutuals as $mutual) {
-                $mutual->wasteland_name_hyphenated = preg_replace('/\s/', '-', $mutual->name);
                 $mutual->display_name = $mutual->themed_name ?? $mutual->name;
                 $mutual->photo_url = Util::profile_thumbnail_url(
                     $mutual->id, $mutual->number_photos, $appearance, $mutual->themed_number_photos
@@ -232,7 +229,6 @@ class HomeController extends Controller
 
         return view('home', [
             'logged_in_user_id'                   => $logged_in_user_id,
-            'wasteland_name_hyphenated'           => $wasteland_name_hyphenated,
             'number_photos'                       => $number_photos,
             'unrated_users'                       => $unrated_users,
             'enjoy_meeting_profiles'              => $enjoy_meeting_profiles,
@@ -272,7 +268,6 @@ class HomeController extends Controller
             $event_profile = $appearance ? $event_profiles->get($profile_id . ':' . $appearance->value) : null;
             $profiles[] = [
                 'user_id' => $profile_id,
-                'wasteland_name_hyphenated' => $candidate->wasteland_name_hyphenated ?? null,
                 'bounty_hunt_event' => $candidate->bounty_hunt_event ?? null,
                 'name' => $event_profile->name ?? $candidate->name,
                 'photo_url' => Util::profile_thumbnail_url(

@@ -134,13 +134,11 @@ class PotentialMatchController extends Controller
             $their_choice              = $profile->their_choice;
             $event_name                = $profile->event_long_name;
             $missions_completed        = \App\Util::missions_completed( $profile_id );
-            $wasteland_name_hyphenated = preg_replace('/\s/', '-', $profile->name);
             $ok_to_rate_user           = $profile->id != $profile->user_id_of_match;
 
             $profile = [
                 'profile_id'                => $profile_id,
                 'wasteland_name'            => $wasteland_name,
-                'wasteland_name_hyphenated' => $wasteland_name_hyphenated,
                 'gender'                    => $gender,
                 'height'                    => $height,
                 'title_index'               => $title_index,

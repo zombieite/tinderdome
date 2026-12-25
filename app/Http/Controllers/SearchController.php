@@ -113,12 +113,10 @@ class SearchController extends Controller
             $their_choice              = $profile->their_choice;
             $ok_to_rate_user           = $profile->attending_id ? $profile->ok_to_rate_user : 1;
             $missions_completed        = \App\Util::missions_completed( $profile_id );
-            $wasteland_name_hyphenated = preg_replace('/\s/', '-', $profile->name);
 
             $profile = [
                 'profile_id'                => $profile_id,
                 'wasteland_name'            => $wasteland_name,
-                'wasteland_name_hyphenated' => $wasteland_name_hyphenated,
                 'gender'                    => $gender,
                 'height'                    => $height,
                 'title_index'               => $title_index,

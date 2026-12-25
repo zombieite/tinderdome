@@ -37,7 +37,6 @@ class RegisterController extends Controller
 	{
 		$wasteland_name            = $data['name'];
 		$wasteland_name            = trim($wasteland_name);
-		$wasteland_name_hyphenated = preg_replace('/\s/', '-', $wasteland_name);
 		$ip                        = request()->ip();
 		$user_agent                = request()->header('user-agent');
 		$referer                   = ''; // TODO XXX FIXME Save original referer in a cookie so when they register we have it

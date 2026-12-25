@@ -89,7 +89,6 @@ class AdminMatchController extends Controller
             if ($match->user_id_of_match) {
                 $users_who_are_claimed[$match->user_id_of_match]['claimant_user_id']         = $match->user_id;
                 $users_who_are_claimed[$match->user_id_of_match]['claimant_name']            = $match->name;
-                $users_who_are_claimed[$match->user_id_of_match]['claimant_name_hyphenated'] = preg_replace('/\s/', '-', $match->name);
                 $users_who_are_claimed[$match->user_id_of_match]['claimant_choice']          = $match->user_1_choice;
                 $users_who_have_claimed[$match->user_id]                                     = 1;
             }
@@ -100,14 +99,11 @@ class AdminMatchController extends Controller
             $missions_completed                   = \App\Util::missions_completed($match->user_id);
             $missions_completed++;
             $match->cap                           = '';
-            $match->wasteland_name_hyphenated     = preg_replace('/\s/', '-', $match->name);
-            $match->matchs_name_hyphenated        = preg_replace('/\s/', '-', $match->name_of_match);
             $match->match_1_class                 = $match->user_id_of_match ? isset($match->user_1_choice) ? $choice_map[$match->user_1_choice] : '' : '';
             $match->match_2_class                 = $match->user_id_of_match ? isset($match->user_2_choice) ? $choice_map[$match->user_2_choice] : '' : '';
             if (!$match->user_id_of_match && isset($users_who_are_claimed[$match->user_id])) {
                 $match->user_id_of_match          = $users_who_are_claimed[$match->user_id]['claimant_user_id'];
                 $match->name_of_match             = $users_who_are_claimed[$match->user_id]['claimant_name'];
-                $match->matchs_name_hyphenated    = $users_who_are_claimed[$match->user_id]['claimant_name_hyphenated'];
                 $user_1_choice_result             = DB::select('select choice from choose where chooser_id = ? and chosen_id = ?', [$match->user_id, $match->user_id_of_match]);
                 $match->user_1_choice             = $user_1_choice_result ? $user_1_choice_result[0]->choice : '';
                 $match->user_2_choice             = $users_who_are_claimed[$match->user_id]['claimant_choice'];

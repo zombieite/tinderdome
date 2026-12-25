@@ -456,8 +456,6 @@ class ProfileController extends Controller
             $update_errors = trim($update_errors . ' ' . Util::RESERVED_FIREBIRD_NAME_MESSAGE);
         }
 
-        $wasteland_name_hyphenated = preg_replace('/\s/', '-', $wasteland_name);
-
         if ($update_errors) {
             // Don't update
         } else {
@@ -487,7 +485,7 @@ class ProfileController extends Controller
 
             $profile->save();
 
-            return redirect("/profile/$profile_id/$wasteland_name_hyphenated");
+            return redirect("/profile/$profile_id");
         }
 
         return view('auth/register', [
@@ -736,11 +734,9 @@ class ProfileController extends Controller
         }
 
         if ($comment && $we_know_each_other && preg_match('/^[0-9]+$/', $commented_upon_user_id)) {
-            $commented_upon_user_name_result = DB::select('select name from users where id=?', [$commented_upon_user_id]);
-            $commented_upon_user_name        = $commented_upon_user_name_result[0]->name;
+            abort_unless(DB::table('users')->where('id', $commented_upon_user_id)->exists(), 404);
             DB::insert('insert into comment (commenting_user_id, commented_on_user_id, comment_content) values (?, ?, ?)', [$commenting_user_id, $commented_upon_user_id, $comment]);
-            $wasteland_name_hyphenated       = preg_replace('/\s/', '-', $commented_upon_user_name);
-            return redirect("/profile/$commented_upon_user_id/$wasteland_name_hyphenated");
+            return redirect("/profile/$commented_upon_user_id");
         }
 
         return redirect('/');

@@ -672,10 +672,6 @@ class Util {
             order by
                 their_choice.updated_at desc
         ', [$user_id, $user_id, $user_id, $user_id, self::MAX_RESERVED_TEST_USER_ID]);
-        foreach ($results as $result) {
-            $wasteland_name = $result->name;
-            $result->wasteland_name_hyphenated = preg_replace('/\s/', '-', $wasteland_name);
-        }
         return $results;
     }
 
@@ -697,10 +693,6 @@ class Util {
                 and your_choice.updated_at < your_choice.created_at + interval 3 month
                 and your_choice.updated_at < their_choice.updated_at
         ', [$user_id, $user_id, $user_id, $user_id, self::MAX_RESERVED_TEST_USER_ID]);
-        foreach ($results as $result) {
-            $wasteland_name = $result->name;
-            $result->wasteland_name_hyphenated = preg_replace('/\s/', '-', $wasteland_name);
-        }
         return $results;
     }
 
@@ -774,11 +766,9 @@ class Util {
             $number_photos             = $profile->number_photos;
             $title_index               = isset($profile->title_index) ? $profile->title_index : 0;
             $missions_completed        = $profile->missions_completed;
-            $wasteland_name_hyphenated = preg_replace('/\s/', '-', $wasteland_name);
             $profile                   = [
                 'profile_id'                => $profile_id,
                 'wasteland_name'            => $wasteland_name,
-                'wasteland_name_hyphenated' => $wasteland_name_hyphenated,
                 'number_photos'             => $number_photos,
                 'missions_completed'        => $missions_completed,
                 'title_index'               => $title_index,
@@ -918,8 +908,7 @@ class Util {
         if (preg_match('/^\d+$/', $count)) {
             $users = DB::select('
                 select
-                    users.id,
-                    name
+                    users.id
                 from
                     users
                     join choose my_choice on (users.id = my_choice.chosen_id and my_choice.chooser_id = ? and my_choice.choice <> 0)
@@ -930,10 +919,6 @@ class Util {
                     and their_choice.choice is null
                 limit ?
             ', [$user_id, $user_id, $count]);
-            foreach ($users as $user) {
-                $name = $user->name;
-                $user->wasteland_name_hyphenated = preg_replace('/\s/', '-', $name);
-            }
         }
         return $users;
     }
@@ -1005,7 +990,6 @@ class Util {
         foreach ($comments as $comment) {
             $author_id = $comment->commenting_user_id;
             $event_profile = $event_profiles->get($author_id . ':' . $appearance->value);
-            $comment->commenting_user_wasteland_name_hyphenated = preg_replace('/\s/', '-', $comment->name);
             $comment->author_display_name = $event_profile->name ?? $comment->name;
             $comment->author_photo_url = self::profile_thumbnail_url(
                 $author_id, $comment->user_number_photos, $appearance, $event_profile->number_photos ?? null

@@ -8,7 +8,7 @@
 @endif
 
 @if ($recently_updated_users)
-    <br><a href="/profile/{{ $recently_updated_users[0]->id }}/{{ $recently_updated_users[0]->wasteland_name_hyphenated }}?review=1" class="bright">Review another recently-updated profile</a>
+    <br><a href="/profile/{{ $recently_updated_users[0]->id }}?review=1" class="bright">Review another recently-updated profile</a>
 @endif
 
 @include('profile_name_section', [])

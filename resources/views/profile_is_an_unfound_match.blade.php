@@ -26,6 +26,6 @@
         @include('rating_form', ['action' => '/profile/compatible?', 'user_id_to_rate' => $unchosen_user_id, 'current_choice' => $choice])
     @endif
     @if ($recently_updated_users)
-        <br><a href="/profile/{{ $recently_updated_users[0]->id }}/{{ $recently_updated_users[0]->wasteland_name_hyphenated }}?review=1" class="bright">Review another recently-updated profile</a><br>
+        <br><a href="/profile/{{ $recently_updated_users[0]->id }}?review=1" class="bright">Review another recently-updated profile</a><br>
     @endif
 	<br>

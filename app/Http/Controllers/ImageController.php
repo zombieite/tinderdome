@@ -98,8 +98,6 @@ class ImageController extends Controller
 		}
 
 		$number_photos             = (int) ($event_profile ? $event_profile->number_photos : $profile->number_photos);
-		$wasteland_name            = $profile->name;
-		$wasteland_name_hyphenated = preg_replace('/\s/', '-', $wasteland_name);
 		$image_height              = 500;
 		$image_width               = $image_height * 3;
 		$max_photos                = 5;
@@ -187,7 +185,6 @@ class ImageController extends Controller
 
 		return view('image_upload', [
 			'profile_id'                => $profile_id,
-			'wasteland_name_hyphenated' => $wasteland_name_hyphenated,
 			'max_photos'                => $max_photos,
 			'number_photos'             => $number_photos,
 			'errors'                    => $errors,

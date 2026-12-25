@@ -155,7 +155,7 @@
         @break
     @endforeach
     @if ($recently_updated_users)
-        <a href="/profile/{{ $recently_updated_users[0]->id }}/{{ $recently_updated_users[0]->wasteland_name_hyphenated }}?review=1" class="bright">Some profiles were recently updated</a>.
+        <a href="/profile/{{ $recently_updated_users[0]->id }}?review=1" class="bright">Some profiles were recently updated</a>.
     @endif
 @endif
 </li>
