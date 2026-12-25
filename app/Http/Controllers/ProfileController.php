@@ -318,7 +318,7 @@ class ProfileController extends Controller
         }
 
         DB::transaction(function () use ($user, $appearance, $fields) {
-            $user->newQuery()->lockForUpdate()->findOrFail($user->id);
+            $profile = $user->newQuery()->lockForUpdate()->findOrFail($user->id);
             DB::table('event_profiles')->upsert([
                 'user_id' => $user->id,
                 'event_class' => $appearance->value,
@@ -326,7 +326,7 @@ class ProfileController extends Controller
                 'description' => $fields['description'] ?? '',
                 'how_to_find_me' => $fields['how_to_find_me'] ?? '',
             ], ['user_id', 'event_class'], ['name', 'description', 'how_to_find_me']);
-            DB::update('update users set profile_vetted = null, updated_at = now() where id = ?', [$user->id]);
+            Util::save_profile_update($profile);
         });
 
         return redirect()->route('event-profile.edit', ['event_class' => $appearance->value])
@@ -478,12 +478,11 @@ class ProfileController extends Controller
             $profile->hoping_to_find_friend     = true;
             $profile->hoping_to_find_love       = $hoping_to_find_love;
             $profile->hoping_to_find_enemy      = $hoping_to_find_enemy;
-            $profile->profile_vetted            = null;
             $profile->ip                        = $ip;
             $profile->user_agent                = $user_agent;
             $profile->video_id                  = $video_id;
 
-            $profile->save();
+            Util::save_profile_update($profile);
 
             return redirect("/profile/$profile_id");
         }
@@ -710,7 +709,7 @@ class ProfileController extends Controller
         }
 
         $user->password = bcrypt($temporary_password);
-        $user->save();
+        Util::save_profile_update($user);
 
         return view('admin_password_reset_result', [
             'wasteland_name'    => $user->name,

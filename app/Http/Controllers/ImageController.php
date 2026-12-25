@@ -177,10 +177,10 @@ class ImageController extends Controller
 		if ($photos_updated) {
 			if ($event_profile_query) {
 				$event_profile_query->update(['number_photos' => $number_photos]);
-				DB::update('update users set profile_vetted = null, updated_at = now() where id = ?', [$profile_id]);
 			} else {
-				DB::update('update users set number_photos = ?, profile_vetted = null, updated_at = now() where id = ? limit 1', [$number_photos, $profile_id]);
+				$profile->number_photos = $number_photos;
 			}
+			Util::save_profile_update($profile);
 		}
 
 		$new_user = false;

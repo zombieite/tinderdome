@@ -2,6 +2,7 @@
 
 namespace App;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use File;
 use Log;
@@ -885,6 +886,12 @@ class Util {
         $score      = \App\Util::user_score($user_id);
         DB::update('update users set last_active = now(), ip = ?, user_agent = ?, score = ? where id = ?', [$ip, $user_agent, $score, $user_id]);
         return;
+    }
+
+    public static function save_profile_update(Model $profile): void {
+        $profile->profile_vetted = null;
+        $profile->updated_at = $profile->freshTimestamp();
+        $profile->save();
     }
 
     public static function event_profile_query($user_id, Appearance $appearance) {
