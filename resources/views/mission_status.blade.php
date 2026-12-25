@@ -74,9 +74,9 @@
                                 @endif
                             @elseif (\App\Util::rematch_denied($upcoming_event->rematch_eligible))
                                 @if ($upcoming_event->bounty_hunt)
-                                    You can’t choose another quarry for this event.
+                                    You can't choose another quarry for this event.
                                 @else
-                                    You can’t request another match for this event.
+                                    You can't request another match for this event.
                                 @endif
                             @elseif ($upcoming_event->user_id_of_match)
                                 @if ($upcoming_event->bounty_hunt)

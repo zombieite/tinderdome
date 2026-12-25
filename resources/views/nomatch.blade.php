@@ -11,7 +11,7 @@
         @endif
     @endif
 @elseif ($quarry_replacement_denied ?? false)
-    <h2>You can’t choose another quarry for {{ $event }}.</h2>
+    <h2>You can't choose another quarry for {{ $event }}.</h2>
 @elseif ($matches_done)
 	@if ($deleted_match_or_match_said_no)
         @if ($bounty_hunt)
