@@ -16,8 +16,9 @@ class EventController extends Controller
         return $this->event_form();
     }
 
-    public function edit_event($event_id, $event_name = null)
+    public function edit_event($event_id)
     {
+        abort_unless(Util::is_site_owner(Auth::id()), 403);
         if (!preg_match('/^[0-9]+$/', $event_id)) {
             abort(404);
         }
@@ -27,12 +28,7 @@ class EventController extends Controller
             abort(404);
         }
 
-        $event = $event_result[0];
-        if ($event->created_by != Auth::id()) {
-            abort(403);
-        }
-
-        return $this->event_form($event);
+        return $this->event_form($event_result[0]);
     }
 
     private function event_form($event = null)
@@ -89,8 +85,8 @@ class EventController extends Controller
                     DB::update('
                         update event
                         set event_class = ?, event_date = ?, event_name = ?, url = ?, description = ?, bounty_hunt = ?
-                        where event_id = ? and created_by = ?
-                    ', [$event_class, $event_date, $event_name, $url, $description, $bounty_hunt, $event_id, $logged_in_user_id]);
+                        where event_id = ?
+                    ', [$event_class, $event_date, $event_name, $url, $description, $bounty_hunt, $event_id]);
                 } else {
                     $event_id = DB::table('event')->insertGetId([
                         'event_class'     => $event_class,
@@ -124,13 +120,11 @@ class EventController extends Controller
         $user_id = Auth::id();
         $event = DB::selectOne('
             select
-                event.event_id, event.event_name, event.event_date, event.url, event.description, event.created_by,
-                creator.name as created_by_name,
+                event.event_id, event.event_name, event.event_date, event.url, event.description,
                 attending.event_id as attending_event_id, attending.user_id_of_match,
                 (event.event_date >= now() - interval 1 day
                     and event.event_date < now() + interval ? day) as signup_open
             from event
-            left join users creator on creator.id = event.created_by
             left join attending on attending.event_id = event.event_id and attending.user_id = ?
             where event.event_id = ?
         ', [Util::max_event_days_away(), $user_id, $event_id]);
@@ -142,7 +136,7 @@ class EventController extends Controller
 
         return view('event', [
             'event' => $event,
-            'logged_in_user_created_this_event' => $user_id !== null && $event->created_by == $user_id,
+            'can_edit_event' => Util::is_site_owner($user_id),
         ]);
     }
 }

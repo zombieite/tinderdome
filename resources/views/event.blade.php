@@ -3,19 +3,12 @@
 
     {{ csrf_field() }}
 
-    @if ($logged_in_user_created_this_event)
-        <h3>To invite people to this event, send them the URL to this page. <a href="/event/{{ $event->event_id }}/{{ $event->event_name_hyphenated }}/edit">Edit event</a>.</h3>
+    @if ($can_edit_event)
+        <p><a href="/event/{{ $event->event_id }}/{{ $event->event_name_hyphenated }}/edit">Edit event</a></p>
     @endif
     <h1>{{ $event->event_name }}: {{ $event->event_date }}</h1>
     @if ($event->url)
         <h3><a href="{{ $event->url }}">{{ $event->url }}</a></h3>
-    @endif
-    @if ($event->created_by_name)
-        @if ($logged_in_user_created_this_event)
-            <span class="small">Event created by you</span><br><br>
-        @else
-            <span class="small">Event created by {{ $event->created_by_name }}</span><br><br>
-        @endif
     @endif
     {{ $event->description }}<br>
     @if (!$event->signup_open)
