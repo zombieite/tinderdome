@@ -2,10 +2,16 @@
 @section('content')
 
 @if ($replacement_available ?? false)
-    <h2>Your match for {{ $event }} is no longer available.</h2>
+    <h2>Your {{ $bounty_hunt ? 'quarry' : 'match' }} for {{ $event }} is no longer available.</h2>
     @if ($can_request_replacement)
-        <p><a class="bright" href="/match-me?event_id={{ $event_id }}">Request a new match</a></p>
+        @if ($bounty_hunt)
+            <p><a class="bright" href="/hunt?event_id={{ $event_id }}">Choose a new quarry</a></p>
+        @else
+            <p><a class="bright" href="/match-me?event_id={{ $event_id }}">Request a new match</a></p>
+        @endif
     @endif
+@elseif ($quarry_replacement_denied ?? false)
+    <h2>You can’t choose another quarry for {{ $event }}.</h2>
 @elseif ($matches_done)
 	@if ($deleted_match_or_match_said_no)
         @if ($bounty_hunt)

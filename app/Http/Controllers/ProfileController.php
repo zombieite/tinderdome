@@ -604,7 +604,7 @@ class ProfileController extends Controller
             ?? DB::table('event')->where('event_id', $event_id)->value('event_class');
         $appearance = Appearance::tryFrom($event_class ?? '') ?? Appearance::Corporate;
 
-        if ($match && !$bounty_hunt && (int) $match->rematch_eligible === 1 && !$match->user_id_of_match) {
+        if ($match && (int) $match->rematch_eligible === 1 && !$match->user_id_of_match) {
             $signup_status = Util::upcoming_events_with_pretty_name_and_date_and_signup_status(
                 $user, $event_id
             )[0] ?? null;
@@ -613,6 +613,7 @@ class ProfileController extends Controller
                 'event_id' => $event_id,
                 'event' => $event_name,
                 'replacement_available' => true,
+                'bounty_hunt' => $bounty_hunt,
                 'can_request_replacement' => $user->number_photos && ($signup_status?->can_claim_match ?? false),
             ]);
         }
@@ -629,6 +630,7 @@ class ProfileController extends Controller
                 'deleted_match_or_match_said_no'  => $deleted_match_or_match_said_no,
                 'time_until_can_re_request_match' => $time_until_can_re_request_match,
                 'bounty_hunt'                     => $bounty_hunt,
+                'quarry_replacement_denied'       => $bounty_hunt && Util::rematch_denied($match->rematch_eligible ?? null),
             ]);
         }
 

@@ -306,6 +306,7 @@ class Util {
 
                     if ($choose_value === 0) {
                         self::release_blocked_matches($logged_in_user_id, $chosen_id);
+                        self::release_blocked_quarries($logged_in_user_id, $chosen_id);
                     }
                 }, 3);
             }
@@ -330,8 +331,31 @@ class Util {
         ', [$blocker_id, $partner_id]);
     }
 
+    private static function release_blocked_quarries($blocker_id, $blocked_id): void {
+        // Blocking your own quarry ends only that assignment, with no replacement.
+        DB::update('
+            update attending hunter
+            join event on event.event_id = hunter.event_id
+            set hunter.user_id_of_match = null, hunter.rematch_eligible = 0
+            where hunter.user_id = ? and hunter.user_id_of_match = ?
+                and event.bounty_hunt = 1 and event.event_date >= now() - interval 1 day
+        ', [$blocker_id, $blocked_id]);
+
+        // If you blocked someone hunting you, they can choose again unless they already found you.
+        DB::update('
+            update attending hunter
+            join event on event.event_id = hunter.event_id
+            left join choose found on found.chooser_id = hunter.user_id
+                and found.chosen_id = hunter.user_id_of_match and found.choice = -1
+            set hunter.user_id_of_match = null, hunter.rematch_eligible = 1
+            where hunter.user_id = ? and hunter.user_id_of_match = ?
+                and event.bounty_hunt = 1 and event.event_date >= now() - interval 1 day
+                and found.choose_id is null
+        ', [$blocked_id, $blocker_id]);
+    }
+
     public static function release_matches_for_deleted_account($user_id): void {
-        // Leave completed, historical, and bounty-hunt assignments in the history.
+        // Leave completed and historical assignments in the history.
         DB::update('
             update attending partner
             join event on event.event_id = partner.event_id
@@ -339,7 +363,7 @@ class Util {
                 and found.chosen_id = partner.user_id_of_match and found.choice = -1
             set partner.user_id_of_match = null, partner.rematch_eligible = 1
             where partner.user_id_of_match = ?
-                and event.bounty_hunt = 0 and event.event_date >= now() - interval 1 day
+                and event.event_date >= now() - interval 1 day
                 and found.choose_id is null
         ', [$user_id]);
     }

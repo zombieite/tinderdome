@@ -63,13 +63,21 @@
                             <td>Match</td>
                         @endif
                         <td>
-                            @if (!$upcoming_event->bounty_hunt && (int) $upcoming_event->rematch_eligible === 1 && !$upcoming_event->user_id_of_match)
-                                Your match is no longer available.
+                            @if ((int) $upcoming_event->rematch_eligible === 1 && !$upcoming_event->user_id_of_match)
+                                Your {{ $upcoming_event->bounty_hunt ? 'quarry' : 'match' }} is no longer available.
                                 @if ($upcoming_event->can_claim_match)
-                                    <a class="bright" href="/match-me?event_id={{ $upcoming_event->event_id }}">Request a new match.</a>
+                                    @if ($upcoming_event->bounty_hunt)
+                                        <a class="bright" href="/hunt?event_id={{ $upcoming_event->event_id }}">Choose a new quarry.</a>
+                                    @else
+                                        <a class="bright" href="/match-me?event_id={{ $upcoming_event->event_id }}">Request a new match.</a>
+                                    @endif
                                 @endif
                             @elseif (\App\Util::rematch_denied($upcoming_event->rematch_eligible))
-                                You can’t request another match for this event.
+                                @if ($upcoming_event->bounty_hunt)
+                                    You can’t choose another quarry for this event.
+                                @else
+                                    You can’t request another match for this event.
+                                @endif
                             @elseif ($upcoming_event->user_id_of_match)
                                 @if ($upcoming_event->bounty_hunt)
                                     <a class="bright" href="/profile/match?event_id={{ $upcoming_event->event_id }}">Here's your quarry</a>.

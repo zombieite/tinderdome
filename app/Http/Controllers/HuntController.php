@@ -38,7 +38,7 @@ class HuntController extends Controller
         if (!$logged_in_user->number_photos) {
             return redirect('/');
         }
-        if (!$event->bounty_hunt) {
+        if (!$event->bounty_hunt || Util::rematch_denied($event->rematch_eligible)) {
             return redirect('/');
         }
         if ($event->signups_still_needed) {
@@ -80,9 +80,29 @@ class HuntController extends Controller
         if ($my_match_user_id) {
             Log::debug("User '$logged_in_user_id' will be hunting '$my_match_user_id'");
             try {
-                DB::update('update attending set user_id_of_match = ? where user_id = ? and event_id = ?', [$my_match_user_id, $logged_in_user_id, $event_id]);
-                // This would be what we do for YAA missions, but I think we don't even want this at all for bounty hunts
-                //DB::update('update attending set user_id_of_match = ? where user_id = ? and event_id = ?', [$logged_in_user_id, $my_match_user_id, $event_id]);
+                DB::transaction(function () use ($my_match_user_id, $logged_in_user_id, $event_id) {
+                    $attendees = DB::table('attending')->where('event_id', $event_id)
+                        ->whereIn('user_id', [$logged_in_user_id, $my_match_user_id])
+                        ->orderBy('user_id')->lockForUpdate()->get()->keyBy('user_id');
+                    $hunter = $attendees->get($logged_in_user_id);
+                    if (!$hunter || !$attendees->has($my_match_user_id)
+                        || Util::rematch_denied($hunter->rematch_eligible)
+                        || ($hunter->user_id_of_match !== null && $hunter->user_id_of_match != $my_match_user_id)) {
+                        throw new \RuntimeException('The hunt assignment is no longer available');
+                    }
+
+                    $blocked = DB::selectOne('
+                        select choose_id from choose where choice = 0
+                        and ((chooser_id = ? and chosen_id = ?) or (chooser_id = ? and chosen_id = ?))
+                        limit 1 for update
+                    ', [$logged_in_user_id, $my_match_user_id, $my_match_user_id, $logged_in_user_id]);
+                    if ($blocked) {
+                        throw new \RuntimeException('One of the users has blocked the other');
+                    }
+
+                    DB::update('update attending set user_id_of_match = ?, rematch_eligible = null where attending_id = ?',
+                        [$my_match_user_id, $hunter->attending_id]);
+                }, 3);
             } catch (\Throwable $e) {
                 Log::error("Error matching '$logged_in_user_id' to '$my_match_user_id', probably race condition, probably someone else got them as a match, can retry: '".$e->getMessage()."'");
                 $my_match_user_id = null;
