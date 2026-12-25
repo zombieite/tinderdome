@@ -411,9 +411,7 @@ class Util {
                 event_date
         ", $bindings);
 		foreach ($event_results as $event_result) {
-            $event_name_hyphenated = $event_result->event_name;
-            $event_name_hyphenated = preg_replace('/\s+/', '-', $event_name_hyphenated);
-            $event_result->event_name_hyphenated = $event_name_hyphenated;
+            $event_result->event_name_hyphenated = self::event_name_for_url($event_result->event_name);
             self::add_event_signup_status($event_result);
 			$event_result->can_claim_match      = false;
             $event_result->already_matched_but_dont_know_it = \App\Util::already_matched_but_dont_know_it($user_id, $event_result->event_id);
@@ -455,6 +453,11 @@ class Util {
 			}
 		}
 		return $event_results;
+    }
+
+    public static function event_name_for_url(string $name): string {
+        // The ID identifies the event. Keep the name readable and safe as a single path segment.
+        return trim(preg_replace('/[^a-zA-Z0-9_-]+/', '-', $name), '-') ?: 'event';
     }
 
     private static function add_event_signup_status(object $event): void {

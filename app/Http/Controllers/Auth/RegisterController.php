@@ -29,6 +29,7 @@ class RegisterController extends Controller
 			'password'       => 'required|string|min:6|confirmed',
 			'description'    => 'nullable|string|max:2000',
 			'how_to_find_me' => 'nullable|string|max:200',
+			'video_id'      => 'nullable|string',
 			'signup_code'    => 'required|string|max:50',
 		]);
 	}
@@ -38,7 +39,7 @@ class RegisterController extends Controller
 		$wasteland_name            = $data['name'];
 		$wasteland_name            = trim($wasteland_name);
 		$referer                   = ''; // TODO XXX FIXME Save original referer in a cookie so when they register we have it
-        $video_id                  = $data['video_id'];
+        $video_id                  = $data['video_id'] ?? '';
         $signup_code               = $data['signup_code'];
 
         $matches                   = [];
@@ -86,7 +87,7 @@ class RegisterController extends Controller
 			'height'                      => isset($data['height'])            ? $data['height']            : null,
 			'birth_year'                  => isset($data['birth_year'])        ? $data['birth_year']        : null,
 			'how_to_find_me'              => isset($data['how_to_find_me'])    ? $data['how_to_find_me']    : '',
-			'description'                 => $data['description'],
+			'description'                 => $data['description'] ?? '',
 			'hoping_to_find_friend'       => true,
 			'share_info_with_favorites'   => isset($data['share_info_with_favorites']) ? true : false,
 			'random_ok'                   => isset($data['random_ok'])                 ? true : false,

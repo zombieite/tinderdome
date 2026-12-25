@@ -30,7 +30,7 @@ class HomeController extends Controller
                 order by event_date, event_name
             ');
             foreach ($upcoming_events as $upcoming_event) {
-                $upcoming_event->event_name_hyphenated = preg_replace('/\s+/', '-', $upcoming_event->event_name);
+                $upcoming_event->event_name_hyphenated = Util::event_name_for_url($upcoming_event->event_name);
             }
             return view('intro', [
                 'leaderboard'      => $leaderboard,

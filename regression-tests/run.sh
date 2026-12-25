@@ -67,11 +67,4 @@ INSERT INTO regression_guard VALUES ('$YAA_TEST_PASSWORD');
 SQL
 unset MARIADB_PASSWORD MARIADB_ROOT_PASSWORD
 
-first_arg=""
-if (( $# > 0 )); then first_arg="$1"; fi
-if [[ "$first_arg" == --known-bugs ]]; then
-    shift
-    "$php_bin" "$vendor/bin/phpunit" --configuration "$suite/phpunit.xml" --group known-bug "$@"
-else
-    "$php_bin" "$vendor/bin/phpunit" --configuration "$suite/phpunit.xml" --exclude-group known-bug "$@"
-fi
+"$php_bin" "$vendor/bin/phpunit" --configuration "$suite/phpunit.xml" "$@"

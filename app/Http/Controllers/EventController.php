@@ -98,7 +98,7 @@ class EventController extends Controller
                         'bounty_hunt'     => $bounty_hunt,
                     ], 'event_id');
                 }
-                $event_name_with_hyphens = preg_replace('/\s/', '-', $event_name);
+                $event_name_with_hyphens = Util::event_name_for_url($event_name);
                 return redirect("/event/$event_id/$event_name_with_hyphens");
             }
         }
@@ -130,7 +130,7 @@ class EventController extends Controller
         ', [Util::max_event_days_away(), $user_id, $event_id]);
         abort_unless($event, 404);
 
-        $event->event_name_hyphenated = preg_replace('/\s+/', '-', $event->event_name);
+        $event->event_name_hyphenated = Util::event_name_for_url($event->event_name);
         $event->already_matched_but_dont_know_it = $user_id && $event->attending_event_id
             && Util::already_matched_but_dont_know_it($user_id, $event_id);
 

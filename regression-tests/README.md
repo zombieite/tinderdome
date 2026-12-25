@@ -47,22 +47,5 @@ These are in-process HTTP and database tests. They do not test browser layout,
 Apache/PHP-FPM configuration, TLS, service workers, schema upgrades, or
 simultaneous requests from separate clients.
 
-## Reproducing known bugs
-
-Append `--known-bugs` as the first script argument to run only the known bug
-reproductions. They assert the behavior we want, so expect a nonzero exit
-until the bugs are fixed. The default run excludes them.
-
-1. **An event name containing # breaks the edit link.** Create an event named
-   "Camp #2" as the site owner. Open the event page and click "Edit event".
-   The event page opens again instead of the editor. The generated link puts
-   an unescaped # into the URL, so the browser treats the suffix, including
-   /edit, as a fragment.
-2. **Registration without optional fields returns HTTP 500.** Submit only
-   the required registration fields with a valid signup code. The account
-   is not created. The handler reads video_id and description directly even
-   though neither field is required. This reproduces an omitted field,
-   not the normal browser form sending a blank one.
-
-When a bug is fixed, rerun its reproduction and move the passing test into
-the default suite by removing its known-bug grouping.
+The default suite also covers both former bug reproductions: punctuation in
+event names and signup requests that omit optional profile fields.
