@@ -317,13 +317,17 @@ class ProfileController extends Controller
             ]);
         }
 
-        DB::table('event_profiles')->upsert([
-            'user_id' => $user->id,
-            'event_class' => $appearance->value,
-            'name' => $fields['name'],
-            'description' => $fields['description'] ?? '',
-            'how_to_find_me' => $fields['how_to_find_me'] ?? '',
-        ], ['user_id', 'event_class'], ['name', 'description', 'how_to_find_me']);
+        DB::transaction(function () use ($user, $appearance, $fields) {
+            $user->newQuery()->lockForUpdate()->findOrFail($user->id);
+            DB::table('event_profiles')->upsert([
+                'user_id' => $user->id,
+                'event_class' => $appearance->value,
+                'name' => $fields['name'],
+                'description' => $fields['description'] ?? '',
+                'how_to_find_me' => $fields['how_to_find_me'] ?? '',
+            ], ['user_id', 'event_class'], ['name', 'description', 'how_to_find_me']);
+            DB::update('update users set updated_at = now() where id = ?', [$user->id]);
+        });
 
         return redirect()->route('event-profile.edit', ['event_class' => $appearance->value])
             ->with('event_profile_saved', true);

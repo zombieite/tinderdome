@@ -104,12 +104,14 @@ class ImageController extends Controller
 		$image_width               = $image_height * 3;
 		$max_photos                = 5;
 		$errors                    = '';
+		$photos_updated            = false;
 		$max_filesize_mb           = 40;
 		$max_filesize              = $max_filesize_mb * 1024 * 1024;
 
 		if (isset($_POST['delete'])) {
 			if (Util::delete_profile_photo_set($profile_id, $appearance)) {
 				$number_photos = 0;
+				$photos_updated = true;
 			} else {
 				$errors = 'Could not delete all your photos. Please try again.';
 			}
@@ -147,6 +149,7 @@ class ImageController extends Controller
 								}
 								$img->encode('jpg');
 								$img->save($destination);
+								$photos_updated = true;
 
 								if ($adding_new_image) {
 									$number_photos++;
@@ -168,9 +171,10 @@ class ImageController extends Controller
 			}
 		}
 
-		if (!$errors && (isset($_POST['delete']) || isset($_POST['upload']))) {
+		if ($photos_updated) {
 			if ($event_profile_query) {
 				$event_profile_query->update(['number_photos' => $number_photos]);
+				DB::update('update users set updated_at = now() where id = ?', [$profile_id]);
 			} else {
 				DB::update('update users set number_photos = ?, profile_vetted = null, updated_at = now() where id = ? limit 1', [$number_photos, $profile_id]);
 			}
