@@ -188,6 +188,7 @@ class Util {
                 and (c2.choice is null or c2.choice > 0)
                 and users.id != ?
                 and (matching_event.bounty_hunt = 1 or attending_for_event.user_id_of_match is null)
+                and (matching_event.bounty_hunt = 1 or coalesce(attending_for_event.rematch_eligible, 1) <> 0)
                 and attending_already_matched_but_dont_know.user_id_of_match is null
                 and attending_was_matched_in_the_past_according_to_potential_match.user_id_of_match is null
                 and attending_was_matched_in_the_past_according_to_logged_in_user.user_id_of_match is null
@@ -287,14 +288,64 @@ class Util {
                 $choose_value = -1;
             }
             if (!is_null($choose_value)) {
-                $choose_row_exists = DB::select('select * from choose where chooser_id = ? and chosen_id = ?', [$logged_in_user_id, $chosen_id]);
-                if ($choose_row_exists) {
-                    DB::update( 'update choose set choice = ?, updated_at = now() where chooser_id = ? and chosen_id = ?', [ $choose_value, $logged_in_user_id, $chosen_id ] );
-                } else {
-                    DB::insert('insert into choose (choice, chooser_id, chosen_id) values (?, ?, ?)', [ $choose_value, $logged_in_user_id, $chosen_id ]);
-                }
+                DB::transaction(function () use ($logged_in_user_id, $chosen_id, $choose_value) {
+                    // Serialize blocks and "found" ratings against changes to either assignment.
+                    if ($choose_value === 0 || $choose_value === -1) {
+                        DB::select('
+                            select attending_id from attending
+                            where (user_id = ? and user_id_of_match = ?)
+                               or (user_id = ? and user_id_of_match = ?)
+                            order by event_id, user_id for update
+                        ', [$logged_in_user_id, $chosen_id, $chosen_id, $logged_in_user_id]);
+                    }
+
+                    DB::statement('
+                        insert into choose (choice, chooser_id, chosen_id) values (?, ?, ?)
+                        on duplicate key update choice = values(choice), updated_at = now()
+                    ', [$choose_value, $logged_in_user_id, $chosen_id]);
+
+                    if ($choose_value === 0) {
+                        self::release_blocked_matches($logged_in_user_id, $chosen_id);
+                    }
+                }, 3);
             }
 		}
+    }
+
+    private static function release_blocked_matches($blocker_id, $partner_id): void {
+        // The block is account-wide, but replacements are only for open, reciprocal missions.
+        DB::update('
+            update attending blocker
+            join attending partner on partner.event_id = blocker.event_id
+                and partner.user_id = blocker.user_id_of_match
+                and partner.user_id_of_match = blocker.user_id
+            join event on event.event_id = blocker.event_id
+            left join choose found on found.chooser_id = partner.user_id
+                and found.chosen_id = blocker.user_id and found.choice = -1
+            set blocker.user_id_of_match = null, blocker.rematch_eligible = 0,
+                partner.user_id_of_match = null, partner.rematch_eligible = 1
+            where blocker.user_id = ? and partner.user_id = ?
+                and event.bounty_hunt = 0 and event.event_date >= now() - interval 1 day
+                and found.choose_id is null
+        ', [$blocker_id, $partner_id]);
+    }
+
+    public static function release_matches_for_deleted_account($user_id): void {
+        // Leave completed, historical, and bounty-hunt assignments in the history.
+        DB::update('
+            update attending partner
+            join event on event.event_id = partner.event_id
+            left join choose found on found.chooser_id = partner.user_id
+                and found.chosen_id = partner.user_id_of_match and found.choice = -1
+            set partner.user_id_of_match = null, partner.rematch_eligible = 1
+            where partner.user_id_of_match = ?
+                and event.bounty_hunt = 0 and event.event_date >= now() - interval 1 day
+                and found.choose_id is null
+        ', [$user_id]);
+    }
+
+    public static function rematch_denied($status): bool {
+        return $status !== null && (int) $status === 0;
     }
 
     public static function upcoming_events_with_pretty_name_and_date_and_signup_status( $user, $event_id = null ) {
@@ -321,6 +372,7 @@ class Util {
 				url,
                 attending.event_id attending_event_id,
                 attending.user_id_of_match,
+                attending.rematch_eligible,
                 created_by_user.name created_by_name,
                 bounty_hunt
             from
@@ -341,7 +393,7 @@ class Util {
             self::add_event_signup_status($event_result);
 			$event_result->can_claim_match      = false;
             $event_result->already_matched_but_dont_know_it = \App\Util::already_matched_but_dont_know_it($user_id, $event_result->event_id);
-            if ($event_result->signups_still_needed) {
+            if ($event_result->signups_still_needed || self::rematch_denied($event_result->rematch_eligible)) {
 				// Nothing to do yet
 			} else {
 				if ($event_result->user_id_of_match) {
@@ -385,14 +437,15 @@ class Util {
         $status = DB::selectOne('
             select
                 count(case when attending.user_id > ? then 1 end) as signup_count,
-                count(attending.user_id_of_match) as assignment_count
+                count(case when attending.user_id_of_match is not null
+                    or attending.rematch_eligible is not null then 1 end) as assignment_count
             from attending
             join users on users.id = attending.user_id
             where attending.event_id = ?
         ', [self::MAX_RESERVED_TEST_USER_ID, $event->event_id]);
 
         $event->attending_count = $status->signup_count;
-        // Once matching starts, a lower signup count only blocks it if no assignments remain.
+        // Keep matching open while an assignment or a replacement record remains.
         $event->signups_still_needed = $status->assignment_count > 0
             ? 0
             : max(0, self::min_signups_to_run_event() - $status->signup_count);
@@ -474,6 +527,10 @@ class Util {
             i_am_attending.event_id = they_are_attending.event_id
             and event_date >= curdate()
             and (event.bounty_hunt = 1 or they_are_attending.user_id_of_match is null)
+            and (event.bounty_hunt = 1 or (
+                coalesce(i_am_attending.rematch_eligible, 1) <> 0
+                and coalesce(they_are_attending.rematch_eligible, 1) <> 0
+            ))
             and not exists (
                 select 1
                 from attending candidate_match

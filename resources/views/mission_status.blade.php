@@ -23,7 +23,7 @@
                         <td>
                             <input class="upcoming_event_checkbox" type="checkbox" name="attending_event_id_{{ $upcoming_event->event_id }}"
                             @if ($upcoming_event->attending_event_id)
-                                @if ($upcoming_event->user_id_of_match || $upcoming_event->already_matched_but_dont_know_it)
+                                @if ($upcoming_event->user_id_of_match || $upcoming_event->already_matched_but_dont_know_it || \App\Util::rematch_denied($upcoming_event->rematch_eligible))
                                     disabled
                                 @endif
                                 checked
@@ -63,7 +63,11 @@
                             <td>Match</td>
                         @endif
                         <td>
-                            @if ($upcoming_event->user_id_of_match)
+                            @if (!$upcoming_event->bounty_hunt && (int) $upcoming_event->rematch_eligible === 1 && !$upcoming_event->user_id_of_match)
+                                <a class="bright" href="/profile/match?event_id={{ $upcoming_event->event_id }}">Your match is no longer available.</a>
+                            @elseif (\App\Util::rematch_denied($upcoming_event->rematch_eligible))
+                                You can’t request another match for this event.
+                            @elseif ($upcoming_event->user_id_of_match)
                                 @if ($upcoming_event->bounty_hunt)
                                     <a class="bright" href="/profile/match?event_id={{ $upcoming_event->event_id }}">Here's your quarry</a>.
                                 @else

@@ -4,6 +4,7 @@ CREATE TABLE attending (
     attending_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     user_id_of_match INT,
+    rematch_eligible TINYINT(1) NULL DEFAULT NULL,
 	event_id INT NOT NULL,
     match_requested DATETIME DEFAULT NULL,
 	created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP

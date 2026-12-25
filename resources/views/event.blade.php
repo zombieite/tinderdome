@@ -23,7 +23,7 @@
             <input type="hidden" name="attending_event_id" value="{{ $event->event_id }}">
             <br><input class="upcoming_event_checkbox" type="checkbox" name="attending_event_id_{{ $event->event_id }}"
                 @if ($event->attending_event_id)
-                    @if ($event->user_id_of_match || $event->already_matched_but_dont_know_it)
+                    @if ($event->user_id_of_match || $event->already_matched_but_dont_know_it || \App\Util::rematch_denied($event->rematch_eligible))
                         disabled
                     @endif
                     checked

@@ -121,7 +121,7 @@ class EventController extends Controller
         $event = DB::selectOne('
             select
                 event.event_id, event.event_name, event.event_date, event.url, event.description,
-                attending.event_id as attending_event_id, attending.user_id_of_match,
+                attending.event_id as attending_event_id, attending.user_id_of_match, attending.rematch_eligible,
                 (event.event_date >= now() - interval 1 day
                     and event.event_date < now() + interval ? day) as signup_open
             from event

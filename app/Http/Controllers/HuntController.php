@@ -38,6 +38,9 @@ class HuntController extends Controller
         if (!$logged_in_user->number_photos) {
             return redirect('/');
         }
+        if (!$event->bounty_hunt) {
+            return redirect('/');
+        }
         if ($event->signups_still_needed) {
             return redirect('/');
         }

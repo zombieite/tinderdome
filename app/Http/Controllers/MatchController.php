@@ -37,6 +37,9 @@ class MatchController extends Controller
         if (!$logged_in_user->number_photos) {
             return redirect('/');
         }
+        if ($event->bounty_hunt || Util::rematch_denied($event->rematch_eligible)) {
+            return redirect('/');
+        }
         if ($event->signups_still_needed) {
             return redirect('/');
         }
@@ -86,7 +89,7 @@ class MatchController extends Controller
                             // Lock both attending rows in user-id order so neither side can be
                             // assigned to a different person between the reciprocal updates.
                             $attending_rows = DB::select('
-                                select user_id, user_id_of_match
+                                select user_id, user_id_of_match, rematch_eligible
                                 from attending
                                 where event_id = ? and user_id in (?, ?)
                                 order by user_id
@@ -99,6 +102,9 @@ class MatchController extends Controller
 
                             $current_matches = [];
                             foreach ($attending_rows as $attending_row) {
+                                if (Util::rematch_denied($attending_row->rematch_eligible)) {
+                                    throw new \RuntimeException('One of the users is not eligible for a replacement');
+                                }
                                 $current_matches[$attending_row->user_id] = $attending_row->user_id_of_match;
                             }
 
@@ -107,9 +113,18 @@ class MatchController extends Controller
                                 throw new \RuntimeException('One of the users was matched by another request');
                             }
 
-                            DB::update('update attending set user_id_of_match = ? where user_id = ? and event_id = ?', [$my_match_user_id, $logged_in_user_id, $event_id]);
-                            DB::update('update attending set user_id_of_match = ? where user_id = ? and event_id = ?', [$logged_in_user_id, $my_match_user_id, $event_id]);
-                        });
+                            $blocked = DB::selectOne('
+                                select choose_id from choose where choice = 0
+                                and ((chooser_id = ? and chosen_id = ?) or (chooser_id = ? and chosen_id = ?))
+                                limit 1 for update
+                            ', [$logged_in_user_id, $my_match_user_id, $my_match_user_id, $logged_in_user_id]);
+                            if ($blocked) {
+                                throw new \RuntimeException('One of the users has blocked the other');
+                            }
+
+                            DB::update('update attending set user_id_of_match = ?, rematch_eligible = null where user_id = ? and event_id = ?', [$my_match_user_id, $logged_in_user_id, $event_id]);
+                            DB::update('update attending set user_id_of_match = ?, rematch_eligible = null where user_id = ? and event_id = ?', [$logged_in_user_id, $my_match_user_id, $event_id]);
+                        }, 3);
                     } catch (\Throwable $e) {
                         Log::error("Error matching '$logged_in_user_id' to '$my_match_user_id', probably race condition, probably someone else got them as a match, can retry: '".$e->getMessage()."'");
                         $my_match_user_id = null;

@@ -90,6 +90,10 @@ class PotentialMatchController extends Controller
                 and id <> ?
                 and (c1.choice > 0 $c1_choice_additional)
                 and (c2.choice is null or c2.choice > 0 $c2_choice_additional)
+                and (event.bounty_hunt = 1 or (
+                    coalesce(i_am_attending.rematch_eligible, 1) <> 0
+                    and coalesce(they_are_attending.rematch_eligible, 1) <> 0
+                ))
                 $event_id_clause
             group by
                 id,

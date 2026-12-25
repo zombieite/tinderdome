@@ -88,11 +88,14 @@ class HomeController extends Controller
                         }
                     } else {
                         if ($attending) {
-                            if ($attending->user_id_of_match || $upcoming_event->already_matched_but_dont_know_it) {
+                            if ($attending->user_id_of_match || $upcoming_event->already_matched_but_dont_know_it || Util::rematch_denied($attending->rematch_eligible)) {
                                 // Can't delete, already matched
                                 // Also, I think a deactivated but checked checkbox is not actually POSTed as though it were a normal checked checkbox
                             } else {
-                                DB::delete('delete from attending where user_id = ? and event_id = ?', [$logged_in_user_id, $event_id]);
+                                DB::delete('
+                                    delete from attending where user_id = ? and event_id = ?
+                                    and user_id_of_match is null and coalesce(rematch_eligible, 1) <> 0
+                                ', [$logged_in_user_id, $event_id]);
                             }
                         } else {
                             // All good

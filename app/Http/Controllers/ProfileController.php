@@ -536,10 +536,11 @@ class ProfileController extends Controller
         try {
             DB::transaction(function () use ($profile_id) {
                 DB::delete('delete from users     where id = ?',         [$profile_id]);
-                DB::delete('delete from attending where user_id = ?',    [$profile_id]); // Don't delete user_id_of_match because we want to keep records of who was matched to deleted user
+                DB::delete('delete from attending where user_id = ?',    [$profile_id]);
+                Util::release_matches_for_deleted_account($profile_id);
                 DB::delete('delete from choose    where chooser_id = ?', [$profile_id]); // Don't delete chosen_id because we want to keep records of who met the deleted user
                 DB::delete('delete from comment   where commenting_user_id = ? or commented_on_user_id = ?', [$profile_id, $profile_id]);
-            });
+            }, 3);
         } catch (\Throwable $e) {
             Log::error('Could not delete account database records', [
                 'user_id' => $profile_id,
@@ -585,6 +586,7 @@ class ProfileController extends Controller
             select
                 user_id,
                 user_id_of_match,
+                attending.rematch_eligible,
                 event.event_name,
                 event.event_class,
                 event.bounty_hunt
@@ -601,6 +603,19 @@ class ProfileController extends Controller
         $event_class = $match->event_class
             ?? DB::table('event')->where('event_id', $event_id)->value('event_class');
         $appearance = Appearance::tryFrom($event_class ?? '') ?? Appearance::Corporate;
+
+        if ($match && !$bounty_hunt && (int) $match->rematch_eligible === 1 && !$match->user_id_of_match) {
+            $signup_status = Util::upcoming_events_with_pretty_name_and_date_and_signup_status(
+                $user, $event_id
+            )[0] ?? null;
+            return view('nomatch', [
+                'appearance_override' => $appearance,
+                'event_id' => $event_id,
+                'event' => $event_name,
+                'replacement_available' => true,
+                'can_request_replacement' => $user->number_photos && ($signup_status?->can_claim_match ?? false),
+            ]);
+        }
 
         if ($match && $match->user_id_of_match) {
             // All good

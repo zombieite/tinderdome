@@ -1,7 +1,12 @@
 @extends('layouts.app')
 @section('content')
 
-@if ($matches_done)
+@if ($replacement_available ?? false)
+    <h2>Your match for {{ $event }} is no longer available.</h2>
+    @if ($can_request_replacement)
+        <p><a class="bright" href="/match-me?event_id={{ $event_id }}">Request a new match</a></p>
+    @endif
+@elseif ($matches_done)
 	@if ($deleted_match_or_match_said_no)
         @if ($bounty_hunt)
             <h2>Your quarry for {{ $event }} deleted their account.</h2>
