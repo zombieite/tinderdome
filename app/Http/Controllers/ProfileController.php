@@ -193,6 +193,10 @@ class ProfileController extends Controller
             ? (Appearance::tryFrom($match->event_class ?? '') ?? Appearance::Corporate)
             : Appearance::current();
         Util::add_comment_author_display($comments, $appearance);
+        $themed_profile_name = $logged_in_user
+            ? Util::event_profile_query($logged_in_user->id, $appearance)->value('name')
+            : null;
+        $viewer_display_name = $themed_profile_name ?? $logged_in_user?->name;
         $show_default_profile = request()->query('default_profile') === '1';
         $event_profile = $show_default_profile ? null : Util::event_profile_query($profile->id, $appearance)
             ->first(['name', 'description', 'how_to_find_me', 'number_photos']);
@@ -235,6 +239,8 @@ class ProfileController extends Controller
         $video_id                           = $profile->video_id;
 
         return view('profile', [
+            'themed_profile_name'                => $themed_profile_name,
+            'viewer_display_name'                => $viewer_display_name,
             'default_profile_url'                => $event_profile ? request()->fullUrlWithQuery(['default_profile' => '1']) : null,
             'appearance_override'                => $appearance,
             'profile_id'                         => $profile_id,

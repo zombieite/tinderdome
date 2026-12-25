@@ -1,8 +1,8 @@
     @if ($match_knows_you_are_their_match && !$bounty_hunt)
-	    <h1 class="bright">{{ $logged_in_user->name }}, you are awaited by {{ $wasteland_name }}!</h1>
+	    <h1 class="bright">{{ $viewer_display_name }}, you are awaited by {{ $wasteland_name }}!</h1>
         <h2>They have logged in to check their matches. They know you are their match.</h2>
     @else
-        <h1 class="bright">{{ $logged_in_user->name }}, your mission is to find {{ $wasteland_name }}!</a>
+        <h1 class="bright">{{ $viewer_display_name }}, your mission is to find {{ $wasteland_name }}!</h1>
         @if (!$bounty_hunt)
             <h2>They have not yet checked their matches, but they signed up to be found. They might not know you are their match yet, but you can still seek them out.</h2>
         @endif

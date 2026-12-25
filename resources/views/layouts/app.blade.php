@@ -32,8 +32,11 @@
     &middot;
     <div class="navbar"><a href="mailto:wastelandfirebird@gmail.com?subject=I lost my YAA password, please send me a new one&body=I lost my YAA password, please send me a new one">Lost password</a></div>
 @else
-    @php ($themed_profile_name = \App\Util::event_profile_query(Auth::id(), $appearance)->value('name'))
-    <div class="navbar">@if($logged_in_user_title){{ $logged_in_user_title }} @endif<a href="/profile/{{ Auth::id() }}">{{ $themed_profile_name ?? Auth::user()->name }}</a>@if($logged_in_user_missions_completed) [{{ $logged_in_user_missions_completed }}]@endif</div>
+    @unless (isset($viewer_display_name))
+        @php ($themed_profile_name = \App\Util::event_profile_query(Auth::id(), $appearance)->value('name'))
+        @php ($viewer_display_name = $themed_profile_name ?? Auth::user()->name)
+    @endunless
+    <div class="navbar">@if($logged_in_user_title){{ $logged_in_user_title }} @endif<a href="/profile/{{ Auth::id() }}">{{ $viewer_display_name }}</a>@if($logged_in_user_missions_completed) [{{ $logged_in_user_missions_completed }}]@endif</div>
     &middot;
     @php ($editor_appearance = \App\Appearance::profileEditorAppearance())
     <div class="navbar"><a href="{{ $editor_appearance ? route('event-profile.edit', ['event_class' => $editor_appearance->value]) : url('/profile/edit') }}">{{ $editor_appearance ? 'Edit ' . $editor_appearance->name . ' profile' : 'Edit profile' }}</a></div>
