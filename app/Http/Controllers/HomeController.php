@@ -157,11 +157,14 @@ class HomeController extends Controller
 
         $mutuals = [];
         if ($logged_in_user->share_info_with_favorites) {
+            $appearance = Appearance::current();
             $mutuals = DB::select("
                 select
-                    id,
-                    name,
-                    number_photos
+                    users.id,
+                    users.name,
+                    users.number_photos,
+                    event_profiles.name as themed_name,
+                    event_profiles.number_photos as themed_number_photos
                 from
                     choose they_chose_logged_in_user
                     join users on
@@ -176,15 +179,31 @@ class HomeController extends Controller
                         and logged_in_user_chose.chooser_id = ?
                         and logged_in_user_chose.choice = 3
                     )
+                    left join event_profiles on
+                    (
+                        event_profiles.user_id = users.id
+                        and event_profiles.event_class = ?
+                    )
                 where
                     they_chose_logged_in_user.choice = 3
                     and they_chose_logged_in_user.chosen_id = ?
                 order by
-                    name,
-                    id
-            ", [ \App\Util::MAX_RESERVED_TEST_USER_ID, $logged_in_user_id, $logged_in_user_id ]);
+                    users.name,
+                    users.id
+            ", [ Util::MAX_RESERVED_TEST_USER_ID, $logged_in_user_id, $appearance->value, $logged_in_user_id ]);
             foreach ($mutuals as $mutual) {
                 $mutual->wasteland_name_hyphenated = preg_replace('/\s/', '-', $mutual->name);
+                $mutual->display_name = $mutual->themed_name ?? $mutual->name;
+                $mutual->photo_url = null;
+                if ($mutual->themed_number_photos > 0) {
+                    $mutual->photo_url = route('event-profile.photo', [
+                        'profile_id' => $mutual->id,
+                        'event_class' => $appearance->value,
+                        'photo_number' => 1,
+                    ], false);
+                } elseif ($mutual->number_photos > 0) {
+                    $mutual->photo_url = "/profile-photo/{$mutual->id}/1";
+                }
             }
         }
 
