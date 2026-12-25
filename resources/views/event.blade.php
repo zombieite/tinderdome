@@ -4,9 +4,9 @@
     {{ csrf_field() }}
 
     @if ($logged_in_user_created_this_event)
-        <h3>To invite people to this event, send them the URL to this page. <a href="/event/{{ $event->event_id }}/{{ $event->event_long_name_hyphenated }}/edit">Edit event</a>.</h3>
+        <h3>To invite people to this event, send them the URL to this page. <a href="/event/{{ $event->event_id }}/{{ $event->event_name_hyphenated }}/edit">Edit event</a>.</h3>
     @endif
-    <h1>{{ $event->event_long_name }}: {{ $event->event_date }}</h1>
+    <h1>{{ $event->event_name }}: {{ $event->event_date }}</h1>
     @if ($event->url)
         <h3><a href="{{ $event->url }}">{{ $event->url }}</a></h3>
     @endif
@@ -26,7 +26,7 @@
             {{ csrf_field() }}
             <input type="hidden" name="attending_event_form" value="1">
             <input type="hidden" name="attending_event_id" value="{{ $event->event_id }}">
-            <input type="hidden" name="attending_event_name" value="{{ $event->event_long_name }}">
+            <input type="hidden" name="attending_event_name" value="{{ $event->event_name }}">
             <br><input class="upcoming_event_checkbox" type="checkbox" name="attending_event_id_{{ $event->event_id }}"
                 @if ($event->attending_event_id)
                     @if ($event->user_id_of_match || $event->already_matched_but_dont_know_it)

@@ -61,7 +61,7 @@ class ProfileController extends Controller
         $comments                        = [];
         $is_my_match                     = null;
         $ok_to_mark_user_found           = null;
-        $event_long_name                 = null;
+        $event_name                 = null;
         $match_knows_you_are_their_match = null;
         $recently_updated_users          = [];
         $bounty_hunt                     = null;
@@ -93,7 +93,7 @@ class ProfileController extends Controller
                 select
                     event.event_id,
                     event.event_class,
-                    event_long_name,
+                    event_name,
                     bounty_hunt,
                     1 ok_to_mark_user_found
                 from
@@ -111,7 +111,7 @@ class ProfileController extends Controller
                 limit 1
             ', [$logged_in_user_id, $profile_id, $match_event_id, $match_event_id]);
             if ($match) {
-                $event_long_name                        = $match->event_long_name;
+                $event_name                        = $match->event_name;
                 $bounty_hunt                            = $match->bounty_hunt;
                 $is_my_match                            = true;
                 $ok_to_mark_user_found                  = $match->ok_to_mark_user_found;
@@ -274,7 +274,7 @@ class ProfileController extends Controller
             'we_know_each_other'                 => $we_know_each_other,
             'comments'                           => $comments,
             'events'                             => $events,
-            'event_long_name'                    => $event_long_name,
+            'event_name'                    => $event_name,
             'ok_to_mark_user_found'              => $ok_to_mark_user_found,
             'match_knows_you_are_their_match'    => $match_knows_you_are_their_match,
             'recently_updated_users'             => $recently_updated_users,
@@ -589,7 +589,7 @@ class ProfileController extends Controller
             select
                 user_id,
                 user_id_of_match,
-                event.event_long_name,
+                event.event_name,
                 event.event_class,
                 event.bounty_hunt
             from
@@ -600,7 +600,7 @@ class ProfileController extends Controller
                 and user_id = ?
         ', [$event_id, $logged_in_user_id]);
         $match           = array_shift($match_array);
-        $event_long_name = $match ? $match->event_long_name : '';
+        $event_name = $match ? $match->event_name : '';
         $bounty_hunt = $match ? (bool) $match->bounty_hunt : false;
         $event_class = $match->event_class
             ?? DB::table('event')->where('event_id', $event_id)->where('public', 1)->value('event_class');
@@ -613,7 +613,7 @@ class ProfileController extends Controller
             return view('nomatch', [
                 'appearance_override'             => $appearance,
                 'matches_done'                    => $matches_done,
-                'event'                           => $event_long_name,
+                'event'                           => $event_name,
                 'event_id'                        => $event_id,
                 'deleted_match_or_match_said_no'  => $deleted_match_or_match_said_no,
                 'time_until_can_re_request_match' => $time_until_can_re_request_match,
@@ -652,7 +652,7 @@ class ProfileController extends Controller
             return view('nomatch', [
                 'appearance_override'                => $appearance,
                 'matches_done'                        => $matches_done,
-                'event'                               => $event_long_name,
+                'event'                               => $event_name,
                 'event_id'                            => $event_id,
                 'deleted_match_or_match_said_no'      => $deleted_match_or_match_said_no,
                 'user_id_of_match'                    => $match_id,

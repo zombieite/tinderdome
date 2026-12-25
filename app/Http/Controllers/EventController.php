@@ -15,7 +15,7 @@ class EventController extends Controller
         return $this->event_form();
     }
 
-    public function edit_event($event_id, $event_long_name = null)
+    public function edit_event($event_id, $event_name = null)
     {
         if (!preg_match('/^[0-9]+$/', $event_id)) {
             abort(404);
@@ -48,7 +48,7 @@ class EventController extends Controller
         $event_id        = $is_editing ? $event->event_id       : null;
         $event_class     = $is_editing ? $event->event_class    : $logged_in_user->name."'s events";
         $event_date      = $is_editing ? $event->event_date     : null;
-        $event_long_name = $is_editing ? $event->event_long_name : null;
+        $event_name = $is_editing ? $event->event_name : null;
         $url             = $is_editing ? $event->url            : null;
         $description     = $is_editing ? $event->description    : null;
         $bounty_hunt     = $is_editing ? $event->bounty_hunt    : 0;
@@ -65,8 +65,8 @@ class EventController extends Controller
                 die("Event date must be of the form 'YYYY-MM-DD', not '$event_date'");
             }
 
-            $event_long_name = isset($_POST['event_long_name']) ? $_POST['event_long_name'] : null;
-            $event_long_name = preg_replace('/[^\x20-\x7E]/', '', $event_long_name);
+            $event_name = isset($_POST['event_name']) ? $_POST['event_name'] : null;
+            $event_name = preg_replace('/[^\x20-\x7E]/', '', $event_name);
 
             $url = null;
             if (isset($_POST['url']) && $_POST['url']) {
@@ -92,18 +92,18 @@ class EventController extends Controller
             }
             $bounty_hunt = isset($_POST['bounty_hunt']) && $_POST['bounty_hunt'] ? 1 : 0;
 
-            if ($event_class && $event_date && $event_long_name) {
+            if ($event_class && $event_date && $event_name) {
                 if ($is_editing) {
                     DB::update('
                         update event
-                        set event_class = ?, event_date = ?, event_long_name = ?, url = ?, description = ?, public = ?, bounty_hunt = ?
+                        set event_class = ?, event_date = ?, event_name = ?, url = ?, description = ?, public = ?, bounty_hunt = ?
                         where event_id = ? and created_by = ?
-                    ', [$event_class, $event_date, $event_long_name, $url, $description, $public, $bounty_hunt, $event_id, $logged_in_user_id]);
+                    ', [$event_class, $event_date, $event_name, $url, $description, $public, $bounty_hunt, $event_id, $logged_in_user_id]);
                 } else {
                     $event_id = DB::table('event')->insertGetId([
                         'event_class'     => $event_class,
                         'event_date'      => $event_date,
-                        'event_long_name' => $event_long_name,
+                        'event_name' => $event_name,
                         'url'             => $url,
                         'description'     => $description,
                         'created_by'      => $logged_in_user_id,
@@ -111,7 +111,7 @@ class EventController extends Controller
                         'bounty_hunt'     => $bounty_hunt,
                     ], 'event_id');
                 }
-                $event_name_with_hyphens = preg_replace('/\s/', '-', $event_long_name);
+                $event_name_with_hyphens = preg_replace('/\s/', '-', $event_name);
                 return redirect("/event/$event_id/$event_name_with_hyphens");
             }
         }
@@ -121,7 +121,7 @@ class EventController extends Controller
             'is_editing'                                 => $is_editing,
             'event_class'                                => $event_class,
             'event_date'                                 => $event_date,
-            'event_long_name'                            => $event_long_name,
+            'event_name'                            => $event_name,
             'url'                                        => $url,
             'description'                                => $description,
             'bounty_hunt'                                => $bounty_hunt,
@@ -129,7 +129,7 @@ class EventController extends Controller
         ]);
     }
 
-    public function event( $event_id, $event_long_name = null )
+    public function event( $event_id, $event_name = null )
     {
         $logged_in_user                            = Auth::user();
         $logged_in_user_id                         = Auth::id();
@@ -143,9 +143,9 @@ class EventController extends Controller
 
         $event_result                              = null;
         if ($logged_in_user) {
-            $event_result                          = \App\Util::upcoming_events_with_pretty_name_and_date_and_signup_status( $logged_in_user, $event_id, $event_long_name );
+            $event_result                          = \App\Util::upcoming_events_with_pretty_name_and_date_and_signup_status( $logged_in_user, $event_id, $event_name );
         } else {
-            $event_result                          = \App\Util::upcoming_events_with_pretty_name_and_date( $event_id, $event_long_name );
+            $event_result                          = \App\Util::upcoming_events_with_pretty_name_and_date( $event_id, $event_name );
         }
 
         if ($event_result) {

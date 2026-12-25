@@ -14,7 +14,7 @@
 			{{ $count_with_same_name }} other wastelanders go by the name {{ $wasteland_name }}. Be sure to find the right one.
 		@endif
 	@endif
-	Try to find {{ $wasteland_name }} at {{ $event_long_name }}.
+	Try to find {{ $wasteland_name }} at {{ $event_name }}.
     @if ($match_knows_you_are_their_match && !$bounty_hunt)
     	{{ $wasteland_name }} will be looking for you, too.
     @endif

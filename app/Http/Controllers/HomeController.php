@@ -24,14 +24,14 @@ class HomeController extends Controller
             // Logged out home page shows this stuff
             $leaderboard           = \App\Util::leaderboard(\App\Util::PUBLIC_LEADERBOARD_SIZE);
             $upcoming_events       = DB::select('
-                select event_id, event_long_name
+                select event_id, event_name
                 from event
                 where public = 1
                 and event_date >= curdate()
-                order by event_date, event_long_name
+                order by event_date, event_name
             ');
             foreach ($upcoming_events as $upcoming_event) {
-                $upcoming_event->event_long_name_hyphenated = preg_replace('/\s+/', '-', $upcoming_event->event_long_name);
+                $upcoming_event->event_name_hyphenated = preg_replace('/\s+/', '-', $upcoming_event->event_name);
             }
             return view('intro', [
                 'leaderboard'      => $leaderboard,

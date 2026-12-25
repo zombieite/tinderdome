@@ -7,8 +7,8 @@
 
     {{ csrf_field() }}
 
-    <label for="event_long_name">Event name</label>
-    <input id="event_long_name" type="text" name="event_long_name" size="50" maxlength="50" value="{{ $event_long_name }}" required>
+    <label for="event_name">Event name</label>
+    <input id="event_name" type="text" name="event_name" size="50" maxlength="50" value="{{ $event_name }}" required>
     <br>Make this unique. If it's a recurring event, add the year to the event name. If it's an additional mission at an existing event, add something like &quot;optional second mission.&quot;
 
     <br><br>

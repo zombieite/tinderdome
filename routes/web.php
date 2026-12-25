@@ -14,7 +14,7 @@ Route::get('/profile-photo/{profile_id}/{event_class}/{photo_number}', 'App\Http
     ->name('event-profile.photo');
 Route::get('/leaderboard-photo/{rank}', 'App\Http\Controllers\ImageController@showLeaderboardPhoto')
     ->where('rank', '[1-9][0-9]*');
-Route::get( '/event/{event_id}/{event_long_name}',                         'App\Http\Controllers\EventController@event');
+Route::get( '/event/{event_id}/{event_name}',                         'App\Http\Controllers\EventController@event');
 
 // Just HTML, visible to everyone
 Route::view('/heads-will-rock/0-tomorrowland', 'heads-will-rock-0');
@@ -59,7 +59,7 @@ Route::get('/image/upload/{event_class}/{photo_number}', 'App\Http\Controllers\I
 Route::get( '/search',                                'App\Http\Controllers\SearchController@search'                 )->middleware('auth');
 Route::get( '/potential-match',                       'App\Http\Controllers\PotentialMatchController@potential_match')->middleware('auth');
 Route::get( '/create-event',                          'App\Http\Controllers\EventController@create_event'            )->middleware('auth');
-Route::get( '/event/{event_id}/{event_long_name}/edit','App\Http\Controllers\EventController@edit_event'              )->middleware('auth');
+Route::get( '/event/{event_id}/{event_name}/edit','App\Http\Controllers\EventController@edit_event'              )->middleware('auth');
 Route::post('/',                                      'App\Http\Controllers\HomeController@index'                    )->middleware('auth');
 Route::post('/admin/password-reset',                  'App\Http\Controllers\ProfileController@resetPassword'         )->middleware('auth');
 Route::post('/profile/compatible',                    'App\Http\Controllers\ProfileController@compatible'            )->middleware('auth');
@@ -74,8 +74,8 @@ Route::post('/match-me',                              'App\Http\Controllers\Matc
 Route::post('/hunt',                                  'App\Http\Controllers\HuntController@hunt'                     )->middleware('auth');
 Route::post('/admin-match',                           'App\Http\Controllers\AdminMatchController@admin_match'        )->middleware('auth');
 Route::post('/create-event',                          'App\Http\Controllers\EventController@create_event'            )->middleware('auth');
-Route::post('/event/{event_id}/{event_long_name}/edit','App\Http\Controllers\EventController@edit_event'              )->middleware('auth');
-Route::post('/event/{event_id}/{event_long_name}',    'App\Http\Controllers\EventController@event'                   )->middleware('auth');
+Route::post('/event/{event_id}/{event_name}/edit','App\Http\Controllers\EventController@edit_event'              )->middleware('auth');
+Route::post('/event/{event_id}/{event_name}',    'App\Http\Controllers\EventController@event'                   )->middleware('auth');
 
 // Other pages not needed for website functionality
 Route::get( '/theboard',                              'App\Http\Controllers\TheBoardController@the_board'            )->middleware('auth');

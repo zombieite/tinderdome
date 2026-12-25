@@ -296,14 +296,14 @@ class Util {
 		}
     }
 
-    public static function upcoming_events_with_pretty_name_and_date_and_signup_status( $user, $event_id = null, $event_long_name = null ) {
+    public static function upcoming_events_with_pretty_name_and_date_and_signup_status( $user, $event_id = null, $event_name = null ) {
 		$user_id                  = $user->id;
 		$min_signups_to_run_event = \App\Util::min_signups_to_run_event();
 		$max_event_days_away      = \App\Util::max_event_days_away();
 		$dbewEcgm                 = \App\Util::days_before_event_when_everyone_can_get_match();
 		$dbewTRcgm                = \App\Util::days_before_event_when_top_ranked_can_get_match();
         $event_id_clause          = '';
-        $event_long_name          = $event_long_name ? preg_replace('/-/', ' ', $event_long_name) : '';
+        $event_name          = $event_name ? preg_replace('/-/', ' ', $event_name) : '';
         if ($event_id) {
             if (preg_match('/^[0-9]+$/', $event_id)) {
                 $event_id_clause = "and event.event_id = $event_id";
@@ -315,7 +315,7 @@ class Util {
             select
                 event.event_id,
                 event.event_class,
-                event_long_name,
+                event_name,
                 event.description,
                 event_date,
                 event.created_by,
@@ -336,17 +336,17 @@ class Util {
                 and (
                        event.public = 1
                     or event.created_by = ?
-                    or event.event_long_name = ?
+                    or event.event_name = ?
                     or attending.event_id is not null
                 )
                 $event_id_clause
             order by
                 event_date
-        ", [$dbewEcgm, $user_id, $max_event_days_away, $user_id, $event_long_name]);
+        ", [$dbewEcgm, $user_id, $max_event_days_away, $user_id, $event_name]);
 		foreach ($event_results as $event_result) {
-            $event_long_name_hyphenated = $event_result->event_long_name;
-            $event_long_name_hyphenated = preg_replace('/\s+/', '-', $event_long_name_hyphenated);
-            $event_result->event_long_name_hyphenated = $event_long_name_hyphenated;
+            $event_name_hyphenated = $event_result->event_name;
+            $event_name_hyphenated = preg_replace('/\s+/', '-', $event_name_hyphenated);
+            $event_result->event_name_hyphenated = $event_name_hyphenated;
 			$event_count_result = DB::select('
 				select
 					count(*) event_count
@@ -402,7 +402,7 @@ class Util {
 		return $event_results;
     }
 
-    public static function upcoming_events_with_pretty_name_and_date( $event_id, $event_long_name = null ) {
+    public static function upcoming_events_with_pretty_name_and_date( $event_id, $event_name = null ) {
 		$min_signups_to_run_event = \App\Util::min_signups_to_run_event();
 		$max_event_days_away      = \App\Util::max_event_days_away();
 		$dbewEcgm                 = \App\Util::days_before_event_when_everyone_can_get_match();
@@ -415,7 +415,7 @@ class Util {
         $event_results            = DB::select("
             select
                 event.event_id,
-                event_long_name,
+                event_name,
                 event.description,
                 event_date,
                 event.created_by,
@@ -427,9 +427,9 @@ class Util {
                 and public = 1
         ", [$event_id]);
 		foreach ($event_results as $event_result) {
-            $event_long_name_hyphenated = $event_result->event_long_name;
-            $event_long_name_hyphenated = preg_replace('/\s+/', '-', $event_long_name_hyphenated);
-            $event_result->event_long_name_hyphenated = $event_long_name_hyphenated;
+            $event_name_hyphenated = $event_result->event_name;
+            $event_name_hyphenated = preg_replace('/\s+/', '-', $event_name_hyphenated);
+            $event_result->event_name_hyphenated = $event_name_hyphenated;
 			$event_count_result = DB::select('
 				select
 					count(*) event_count
@@ -454,7 +454,7 @@ class Util {
         return DB::select('
             select
                 event.event_id,
-                event_long_name
+                event_name
             from
                 attending
                 join event on attending.event_id = event.event_id
@@ -480,7 +480,7 @@ class Util {
                 user_id_of_match,
                 attending.event_id,
                 attending.match_requested,
-                event_long_name,
+                event_name,
                 event.event_class,
                 bounty_hunt,
                 c1.choice logged_in_users_rating_of_this_user,
@@ -633,7 +633,7 @@ class Util {
                 users.id user_id,
                 users.name,
                 users.number_photos,
-                event.event_long_name bounty_hunt_event
+                event.event_name bounty_hunt_event
             from
                 users
                 join choose their_choice on (their_choice.chooser_id = users.id and their_choice.chosen_id = ? and their_choice.choice = -1)

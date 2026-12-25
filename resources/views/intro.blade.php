@@ -21,7 +21,7 @@ Create a profile that tells everyone a little bit about you. <a href="/profile/F
         Upcoming events are
     @endif
     @foreach ($upcoming_events as $upcoming_event)
-        <a href="/event/{{ $upcoming_event->event_id }}/{{ $upcoming_event->event_long_name_hyphenated }}">{{ $upcoming_event->event_long_name }}</a>@if (!$loop->last){{ $loop->remaining === 1 ? ($loop->count > 2 ? ', and ' : ' and ') : ', ' }}@else{{ '.' }}@endif
+        <a href="/event/{{ $upcoming_event->event_id }}/{{ $upcoming_event->event_name_hyphenated }}">{{ $upcoming_event->event_name }}</a>@if (!$loop->last){{ $loop->remaining === 1 ? ($loop->count > 2 ? ', and ' : ' and ') : ', ' }}@else{{ '.' }}@endif
     @endforeach
 @else
     Let us know what upcoming events you'll be attending, or contact us to set up an event of your own. Any event where twenty or more strangers come together in the same physical space will work!

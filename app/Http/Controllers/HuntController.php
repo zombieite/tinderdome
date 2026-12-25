@@ -30,7 +30,7 @@ class HuntController extends Controller
             }
         }
         if ($event) {
-            $event_name = $event->event_long_name;
+            $event_name = $event->event_name;
         } else {
             Log::debug("Could not find event '$event_id'");
             abort(404);

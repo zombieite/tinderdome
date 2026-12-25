@@ -23,7 +23,7 @@
 
 @if ($events)
     @foreach ($events as $event)
-        <h3>Attending {{ $event->event_long_name }}</h3>
+        <h3>Attending {{ $event->event_name }}</h3>
     @endforeach
 @endif
 

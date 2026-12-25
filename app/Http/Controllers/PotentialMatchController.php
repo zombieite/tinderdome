@@ -77,7 +77,7 @@ class PotentialMatchController extends Controller
                 i_am_attending.user_id_of_match,
                 c1.choice logged_in_user_choice,
                 c2.choice their_choice,
-                GROUP_CONCAT(event_long_name order by event_date separator ', ') event_long_name
+                GROUP_CONCAT(event_name order by event_date separator ', ') event_name
             from
                 users
                 join choose c1 on (c1.chooser_id = ? and c1.chosen_id = users.id and c1.choice is not null)
@@ -132,7 +132,7 @@ class PotentialMatchController extends Controller
             $number_photos = $themed_photo_count ?: $number_photos;
             $logged_in_user_choice     = $profile->logged_in_user_choice;
             $their_choice              = $profile->their_choice;
-            $event_name                = $profile->event_long_name;
+            $event_name                = $profile->event_name;
             $missions_completed        = \App\Util::missions_completed( $profile_id );
             $ok_to_rate_user           = $profile->id != $profile->user_id_of_match;
 
