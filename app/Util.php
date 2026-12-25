@@ -531,16 +531,9 @@ class Util {
         ', [Appearance::Wasteland->value, Appearance::Neotropolis->value, Appearance::Corporate->value, Appearance::Corporate->value, $chooser_user_id]);
         foreach ($matched_to_users as $user) {
             $appearance = Appearance::tryFrom($user->event_class ?? '') ?? Appearance::Corporate;
-            $user->photo_url = null;
+            $user->photo_url = self::profile_thumbnail_url($user->id, $user->number_photos, $appearance, $user->event_number_photos);
             if ($user->event_number_photos > 0) {
                 $user->number_photos = $user->event_number_photos;
-                $user->photo_url = route('event-profile.photo', [
-                    'profile_id' => $user->id,
-                    'event_class' => $appearance->value,
-                    'photo_number' => 1,
-                ], false);
-            } elseif ($user->number_photos > 0) {
-                $user->photo_url = "/profile-photo/{$user->id}/1";
             }
 
             if ($user->logged_in_users_rating_of_this_user == -1) {
@@ -1014,18 +1007,24 @@ class Util {
             $event_profile = $event_profiles->get($author_id . ':' . $appearance->value);
             $comment->commenting_user_wasteland_name_hyphenated = preg_replace('/\s/', '-', $comment->name);
             $comment->author_display_name = $event_profile->name ?? $comment->name;
-            $comment->author_photo_url = null;
-
-            if (($event_profile->number_photos ?? 0) > 0) {
-                $comment->author_photo_url = route('event-profile.photo', [
-                    'profile_id' => $author_id,
-                    'event_class' => $appearance->value,
-                    'photo_number' => 1,
-                ], false);
-            } elseif ($comment->user_number_photos > 0) {
-                $comment->author_photo_url = "/profile-photo/$author_id/1";
-            }
+            $comment->author_photo_url = self::profile_thumbnail_url(
+                $author_id, $comment->user_number_photos, $appearance, $event_profile->number_photos ?? null
+            );
         }
+    }
+
+    public static function profile_thumbnail_url(?int $user_id, ?int $default_photo_count, ?Appearance $appearance, ?int $themed_photo_count): ?string {
+        if ($user_id === null) {
+            return null;
+        }
+        if ($appearance !== null && $themed_photo_count > 0) {
+            return route('event-profile.photo', [
+                'profile_id' => $user_id,
+                'event_class' => $appearance->value,
+                'photo_number' => 1,
+            ], false);
+        }
+        return $default_photo_count > 0 ? "/profile-photo/$user_id/1" : null;
     }
 
     public static function profile_photo_path($user_id, $photo_number, ?Appearance $appearance = null) {

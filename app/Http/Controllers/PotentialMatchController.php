@@ -127,15 +127,9 @@ class PotentialMatchController extends Controller
             $title_index               = isset($profile->title_index) ? $profile->title_index : 0;
             $description               = $profile->description;
             $number_photos             = $profile->number_photos;
-            $photo_url                 = null;
-            if (($event_profile->number_photos ?? 0) > 0) {
-                $number_photos = $event_profile->number_photos;
-                $photo_url = route('event-profile.photo', [
-                    'profile_id' => $profile_id,
-                    'event_class' => $appearance->value,
-                    'photo_number' => 1,
-                ], false);
-            }
+            $themed_photo_count = $event_profile->number_photos ?? null;
+            $photo_url = Util::profile_thumbnail_url($profile_id, $number_photos, $appearance, $themed_photo_count);
+            $number_photos = $themed_photo_count ?: $number_photos;
             $logged_in_user_choice     = $profile->logged_in_user_choice;
             $their_choice              = $profile->their_choice;
             $event_name                = $profile->event_long_name;

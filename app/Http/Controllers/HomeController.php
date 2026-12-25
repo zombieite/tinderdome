@@ -200,16 +200,9 @@ class HomeController extends Controller
             foreach ($mutuals as $mutual) {
                 $mutual->wasteland_name_hyphenated = preg_replace('/\s/', '-', $mutual->name);
                 $mutual->display_name = $mutual->themed_name ?? $mutual->name;
-                $mutual->photo_url = null;
-                if ($mutual->themed_number_photos > 0) {
-                    $mutual->photo_url = route('event-profile.photo', [
-                        'profile_id' => $mutual->id,
-                        'event_class' => $appearance->value,
-                        'photo_number' => 1,
-                    ], false);
-                } elseif ($mutual->number_photos > 0) {
-                    $mutual->photo_url = "/profile-photo/{$mutual->id}/1";
-                }
+                $mutual->photo_url = Util::profile_thumbnail_url(
+                    $mutual->id, $mutual->number_photos, $appearance, $mutual->themed_number_photos
+                );
             }
         }
 
@@ -282,13 +275,9 @@ class HomeController extends Controller
                 'wasteland_name_hyphenated' => $candidate->wasteland_name_hyphenated ?? null,
                 'bounty_hunt_event' => $candidate->bounty_hunt_event ?? null,
                 'name' => $event_profile->name ?? $candidate->name,
-                'photo_url' => ($event_profile->number_photos ?? 0) > 0
-                    ? route('event-profile.photo', [
-                        'profile_id' => $profile_id,
-                        'event_class' => $appearance->value,
-                        'photo_number' => 1,
-                    ], false)
-                    : "/profile-photo/$profile_id/1",
+                'photo_url' => Util::profile_thumbnail_url(
+                    $profile_id, $candidate->number_photos, $appearance, $event_profile->number_photos ?? null
+                ),
             ];
         }
         return $profiles;

@@ -1,8 +1,8 @@
 <div class="profile_search_block">
     <div style="display:inline-block;">
-        @if ($profile['number_photos'])
+        @if ($profile['photo_url'])
             <a href="/profile/{{ $profile['profile_id'] }}/{{ $profile['wasteland_name_hyphenated'] }}">
-                <img src="{{ $profile['photo_url'] ?? '/profile-photo/' . $profile['profile_id'] . '/1' }}" style="height:100px;" loading="lazy">
+                <img src="{{ $profile['photo_url'] }}" style="height:100px;" loading="lazy">
             </a>
         @endif
     </div>

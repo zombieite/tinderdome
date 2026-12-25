@@ -113,15 +113,9 @@ class HuntController extends Controller
             $title_index               = isset($mutual_unmet_match->title_index) ? $mutual_unmet_match->title_index : 0;
             $description               = $mutual_unmet_match->description;
             $number_photos             = $mutual_unmet_match->number_photos;
-            $photo_url                 = null;
-            if (($event_profile->number_photos ?? 0) > 0) {
-                $number_photos = $event_profile->number_photos;
-                $photo_url = route('event-profile.photo', [
-                    'profile_id' => $profile_id,
-                    'event_class' => $appearance->value,
-                    'photo_number' => 1,
-                ], false);
-            }
+            $themed_photo_count = $event_profile->number_photos ?? null;
+            $photo_url = Util::profile_thumbnail_url($profile_id, $number_photos, $appearance, $themed_photo_count);
+            $number_photos = $themed_photo_count ?: $number_photos;
             $logged_in_user_choice     = $mutual_unmet_match->user_looking_to_be_matcheds_rating_of_this_user;
             $their_choice              = $mutual_unmet_match->this_users_rating_of_user_looking_to_be_matched;
             $missions_completed        = \App\Util::missions_completed( $profile_id );

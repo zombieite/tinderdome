@@ -107,15 +107,8 @@ class SearchController extends Controller
             $title_index               = isset($profile->title_index) ? $profile->title_index : 0;
             $description               = $profile->description;
             $number_photos             = $profile->number_photos;
-            $photo_url                 = null;
-            if ($profile->themed_number_photos > 0) {
-                $number_photos = $profile->themed_number_photos;
-                $photo_url = route('event-profile.photo', [
-                    'profile_id' => $profile_id,
-                    'event_class' => $appearance->value,
-                    'photo_number' => 1,
-                ], false);
-            }
+            $photo_url = Util::profile_thumbnail_url($profile_id, $number_photos, $appearance, $profile->themed_number_photos);
+            $number_photos = $profile->themed_number_photos ?: $number_photos;
             $logged_in_user_choice     = $profile->logged_in_user_choice;
             $their_choice              = $profile->their_choice;
             $ok_to_rate_user           = $profile->attending_id ? $profile->ok_to_rate_user : 1;
