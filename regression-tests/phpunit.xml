@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="bootstrap.php" cacheResult="false" failOnWarning="true" failOnRisky="true">
+    <testsuites><testsuite name="YAA regression"><directory>cases</directory></testsuite></testsuites>
+</phpunit>
