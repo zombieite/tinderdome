@@ -545,9 +545,8 @@ class Util {
         return $matched_to_users;
     }
 
-    public static function unrated_users( $chooser_user_id, $gender_of_match, $i_am_hoping_to_find_love, $share_info_with_favorites ) {
-        //Log::debug("Finding users not yet rated by '$chooser_user_id'");
-        $both_attending_join = '
+    public static function profiles_to_rate( $chooser_user_id, $gender_of_match, $i_am_hoping_to_find_love, $share_info_with_favorites ) {
+        $shared_upcoming_event = '
             i_am_attending.event_id = they_are_attending.event_id
             and event_date >= curdate()
             and (event.bounty_hunt = 1 or they_are_attending.user_id_of_match is null)
@@ -562,12 +561,25 @@ class Util {
                 and candidate_match.user_id_of_match = users.id
             )
         ';
+        $rating_filter = "(($shared_upcoming_event) and (
+            my_choice.choice is null
+            or my_choice.choice > 0 and exists (
+                select 1
+                from attending past_mine
+                join attending past_theirs on past_theirs.event_id = past_mine.event_id
+                    and past_theirs.user_id = users.id
+                join event past_event on past_event.event_id = past_mine.event_id
+                where past_mine.user_id = my_choice.chooser_id
+                    and past_event.event_date < curdate()
+                    and past_event.event_date > my_choice.updated_at
+            )
+        ))";
         $maybe_left = '';
         if ($i_am_hoping_to_find_love && $share_info_with_favorites) {
-            $both_attending_join = "and (($both_attending_join) or (users.hoping_to_find_love and users.share_info_with_favorites))";
+            $rating_filter = "($rating_filter or (
+                my_choice.choice is null and users.hoping_to_find_love and users.share_info_with_favorites
+            ))";
             $maybe_left = 'left';
-        } else {
-            $both_attending_join = "and $both_attending_join";
         }
         $gender_order_by = '';
         if ($gender_of_match) {
@@ -591,7 +603,7 @@ class Util {
         //Log::debug("Gender order by: '$gender_order_by'");
 
         // The second choose join hides users who have already said no to you so you don't even get to see them
-        $unrated_users_sql = "
+        $profiles_to_rate_sql = "
             select distinct
                 users.id,
                 users.name,
@@ -606,12 +618,13 @@ class Util {
                 users.hoping_to_find_love,
                 users.hoping_to_find_enemy,
                 users.number_photos,
-                users.video_id
+                users.video_id,
+                (my_choice.choice is not null) as needs_rating_review
             from
                 users
                 left join choose my_choice on (
                     users.id = my_choice.chosen_id
-                    and chooser_id = ?
+                    and my_choice.chooser_id = ?
                 )
                 left join choose their_choice on (
                     users.id = their_choice.chooser_id
@@ -633,8 +646,7 @@ class Util {
             where
                 id > ?
                 and id <> ?
-                $both_attending_join
-                and my_choice.choice is null
+                and $rating_filter
                 and
                 (
                     their_choice.choice is null
@@ -644,14 +656,12 @@ class Util {
                 and number_photos > 0
                 and i_have_attended.user_id_of_match is null
             order by
+                needs_rating_review,
                 $gender_order_by
                 number_photos desc,
                 id asc
         ";
-        //Log::debug($unrated_users_sql);
-        $unrated_users = DB::select($unrated_users_sql, [$chooser_user_id, $chooser_user_id, $chooser_user_id, $chooser_user_id, self::MAX_RESERVED_TEST_USER_ID, $chooser_user_id]);
-
-        return $unrated_users;
+        return DB::select($profiles_to_rate_sql, [$chooser_user_id, $chooser_user_id, $chooser_user_id, $chooser_user_id, self::MAX_RESERVED_TEST_USER_ID, $chooser_user_id]);
     }
 
     public static function users_who_say_they_know_you( $user_id ) {

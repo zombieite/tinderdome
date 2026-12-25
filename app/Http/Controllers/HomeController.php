@@ -129,7 +129,7 @@ class HomeController extends Controller
         $recently_updated_users              = \App\Util::recently_updated_users( $logged_in_user_id, 1 );
 
         //Log::debug("Finding unrated users for user '$logged_in_user_id'");
-        $unrated_users = \App\Util::unrated_users( $logged_in_user->id, $logged_in_user->gender_of_match, $logged_in_user->hoping_to_find_love, $logged_in_user->share_info_with_favorites );
+        $unrated_users = Util::profiles_to_rate( $logged_in_user->id, $logged_in_user->gender_of_match, $logged_in_user->hoping_to_find_love, $logged_in_user->share_info_with_favorites );
         $enjoy_meeting_profiles = $number_photos && count($unrated_users) >= 3
             ? $this->sharedEventProfileCards($logged_in_user->id, array_slice($unrated_users, 0, 6))
             : [];
