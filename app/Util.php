@@ -880,12 +880,20 @@ class Util {
         return $time_until_can_resubmit;
     }
 
-    public static function occasional_work($user_id) {
-        $ip         = request()->ip();
-        $user_agent = request()->header('user-agent');
-        $score      = \App\Util::user_score($user_id);
-        DB::update('update users set last_active = now(), ip = ?, user_agent = ?, score = ? where id = ?', [$ip, $user_agent, $score, $user_id]);
-        return;
+    public static function user_activity_fields(): array {
+        return [
+            'last_active' => now(),
+            'ip' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+        ];
+    }
+
+    public static function update_user_activity($user_id): void {
+        DB::table('users')->where('id', $user_id)->update(self::user_activity_fields());
+    }
+
+    public static function refresh_user_score($user_id): void {
+        DB::table('users')->where('id', $user_id)->update(['score' => self::user_score($user_id)]);
     }
 
     public static function save_profile_update(Model $profile): void {

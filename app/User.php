@@ -31,6 +31,7 @@ class User extends Authenticatable
         'signup_code',
 		'ip',
         'user_agent',
+        'last_active',
         'referer',
 	];
 

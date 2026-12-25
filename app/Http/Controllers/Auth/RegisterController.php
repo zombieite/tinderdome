@@ -37,8 +37,6 @@ class RegisterController extends Controller
 	{
 		$wasteland_name            = $data['name'];
 		$wasteland_name            = trim($wasteland_name);
-		$ip                        = request()->ip();
-		$user_agent                = request()->header('user-agent');
 		$referer                   = ''; // TODO XXX FIXME Save original referer in a cookie so when they register we have it
         $video_id                  = $data['video_id'];
         $signup_code               = $data['signup_code'];
@@ -72,8 +70,8 @@ class RegisterController extends Controller
 
         if (!hash_equals(strtolower($correct_signup_code), $signup_code)) {
             logger()->warning('Invalid signup code attempt', [
-                'ip' => $ip,
-                'user_agent' => $user_agent,
+                'ip' => request()->ip(),
+                'user_agent' => request()->userAgent(),
             ]);
             throw new HttpResponseException(response('Invalid signup code. Please contact Firebird directly to create an account.', 403));
         }
@@ -96,8 +94,7 @@ class RegisterController extends Controller
 			'hoping_to_find_enemy'        => isset($data['hoping_to_find_enemy'])      ? true : false,
 			'number_photos'               => 0,
             'video_id'                    => $video_id,
-			'ip'                          => $ip,
-			'user_agent'                  => $user_agent,
+			...Util::user_activity_fields(),
 			'referer'                     => $referer,
 			'signup_code'                 => $signup_code,
 		];

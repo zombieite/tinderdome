@@ -437,8 +437,6 @@ class ProfileController extends Controller
         $hoping_to_find_enemy      = \App\Appearance::current() === \App\Appearance::Wasteland
             ? isset($_POST['hoping_to_find_enemy'])
             : $profile->hoping_to_find_enemy;
-        $ip                        = request()->ip();
-        $user_agent                = request()->header('user-agent');
 
         $video_id                  = isset($_POST['video_id'])          ? $_POST['video_id'] : null;
         $matches                   = [];
@@ -478,11 +476,10 @@ class ProfileController extends Controller
             $profile->hoping_to_find_friend     = true;
             $profile->hoping_to_find_love       = $hoping_to_find_love;
             $profile->hoping_to_find_enemy      = $hoping_to_find_enemy;
-            $profile->ip                        = $ip;
-            $profile->user_agent                = $user_agent;
             $profile->video_id                  = $video_id;
 
             Util::save_profile_update($profile);
+            Util::update_user_activity($profile_id);
 
             return redirect("/profile/$profile_id");
         }

@@ -22,9 +22,10 @@ class AppServiceProvider extends ServiceProvider
                 $current_time                      = time();
                 $last_updated_time                 = session('last_active_time');
                 if ($last_updated_time && $current_time - $last_updated_time < 1800) {
-                    // Only update last_active, ip, and score every once in a while
+                    // Only refresh activity and score periodically.
                 } else {
-                    \App\Util::occasional_work($logged_in_user_id);
+                    Util::update_user_activity($logged_in_user_id);
+                    Util::refresh_user_score($logged_in_user_id);
                     session(['last_active_time' => $current_time]);
                 }
                 $logged_in_user_missions_completed = \App\Util::missions_completed($logged_in_user_id);
