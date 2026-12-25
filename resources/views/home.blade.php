@@ -10,7 +10,7 @@
     @if ($comments_to_approve)
         @include('new_comments', [])
     @endif
-    @if (count($unrated_users) >= 3)
+    @if ($enjoy_meeting_profiles)
         @include('enjoy_meeting', [])
     @endif
     @if (count($users_who_say_they_know_you))

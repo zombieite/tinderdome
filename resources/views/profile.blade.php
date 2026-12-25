@@ -66,6 +66,10 @@
 	<a target="_blank" href="{{ $photo_url }}"><img src="{{ $photo_url }}" style="max-width:100%;"></a>
 @endfor
 
+@if ($default_profile_url)
+    <p><a href="{{ $default_profile_url }}">Show this person's default profile</a></p>
+@endif
+
 @if ($we_know_each_other)
     <br><br>@include('comment_form', ['action' => '/profile/comment', 'user_id_to_rate' => $unchosen_user_id])
 @endif
@@ -76,10 +80,6 @@
 
 @if ($logged_in_user && \App\Util::is_site_owner($logged_in_user->id))
     @include('admin_password_reset', [])
-@endif
-
-@if ($default_profile_url)
-    <p><a href="{{ $default_profile_url }}">Show this person's default profile</a></p>
 @endif
 
 @endsection

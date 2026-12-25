@@ -111,34 +111,10 @@ class PotentialMatchController extends Controller
         ", [ $logged_in_user_id, $logged_in_user_id, $logged_in_user_id, \App\Util::MAX_RESERVED_TEST_USER_ID, $logged_in_user_id ]);
 
         $candidate_ids = array_unique(array_column($all_users, 'id'));
-        $card_appearances = [];
-        $event_profiles = collect();
-        if ($candidate_ids) {
-            if ($appearance_override) {
-                $card_appearances = array_fill_keys($candidate_ids, $appearance_override);
-            } else {
-                $shared_events = DB::table('attending as mine')
-                    ->join('attending as theirs', 'theirs.event_id', '=', 'mine.event_id')
-                    ->join('event', 'event.event_id', '=', 'mine.event_id')
-                    ->where('mine.user_id', $logged_in_user_id)
-                    ->whereIntegerInRaw('theirs.user_id', $candidate_ids)
-                    ->whereRaw('event.event_date >= curdate()')
-                    ->orderBy('event.event_date')
-                    ->orderBy('event.event_id')
-                    ->get(['theirs.user_id', 'event.event_class']);
-
-                foreach ($shared_events as $shared_event) {
-                    $card_appearances[$shared_event->user_id] ??=
-                        Appearance::tryFrom($shared_event->event_class ?? '') ?? Appearance::Corporate;
-                }
-            }
-
-            $event_profiles = DB::table('event_profiles')
-                ->whereIntegerInRaw('user_id', $candidate_ids)
-                ->whereIn('event_class', array_unique(array_map(fn (Appearance $appearance) => $appearance->value, $card_appearances)))
-                ->get(['user_id', 'event_class', 'name', 'number_photos'])
-                ->keyBy(fn ($profile) => $profile->user_id . ':' . $profile->event_class);
-        }
+        $card_appearances = $appearance_override
+            ? array_fill_keys($candidate_ids, $appearance_override)
+            : Appearance::forSharedUpcomingEvents($logged_in_user_id, $candidate_ids);
+        $event_profiles = Util::event_profiles_for_appearances($card_appearances);
 
         foreach ($all_users as $profile) {
             $profile_id                = $profile->id;

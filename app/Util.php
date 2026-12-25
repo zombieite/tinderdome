@@ -993,6 +993,18 @@ class Util {
             ->where('event_class', $appearance->value);
     }
 
+    public static function event_profiles_for_appearances(array $appearances) {
+        if (!$appearances) {
+            return collect();
+        }
+
+        return DB::table('event_profiles')
+            ->whereIntegerInRaw('user_id', array_keys($appearances))
+            ->whereIn('event_class', array_unique(array_map(fn (Appearance $appearance) => $appearance->value, $appearances)))
+            ->get(['user_id', 'event_class', 'name', 'number_photos'])
+            ->keyBy(fn ($profile) => $profile->user_id . ':' . $profile->event_class);
+    }
+
     public static function profile_photo_path($user_id, $photo_number, ?Appearance $appearance = null) {
         $event_suffix = $appearance ? "-{$appearance->value}" : '';
         return base_path("profile-photos/image-$user_id$event_suffix-$photo_number.jpg");

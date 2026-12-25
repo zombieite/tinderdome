@@ -32,19 +32,30 @@ enum Appearance: string
 
     public static function forSharedUpcomingEvent(int $viewer_id, int $profile_id): self
     {
-        $event = DB::selectOne('
-            select event.event_class
-            from event
-            join attending viewer_signup on viewer_signup.event_id = event.event_id and viewer_signup.user_id = ?
-            join attending profile_signup on profile_signup.event_id = event.event_id and profile_signup.user_id = ?
-            where event.event_date >= curdate()
-            order by event.event_date, event.event_id
-            limit 1
-        ', [$viewer_id, $profile_id]);
+        return self::forSharedUpcomingEvents($viewer_id, [$profile_id])[$profile_id] ?? self::current();
+    }
 
-        return $event
-            ? (self::tryFrom($event->event_class) ?? self::Corporate)
-            : self::current();
+    public static function forSharedUpcomingEvents(int $viewer_id, array $profile_ids): array
+    {
+        if (!$profile_ids) {
+            return [];
+        }
+
+        $shared_events = DB::table('attending as viewer_signup')
+            ->join('attending as profile_signup', 'profile_signup.event_id', '=', 'viewer_signup.event_id')
+            ->join('event', 'event.event_id', '=', 'viewer_signup.event_id')
+            ->where('viewer_signup.user_id', $viewer_id)
+            ->whereIntegerInRaw('profile_signup.user_id', $profile_ids)
+            ->whereRaw('event.event_date >= curdate()')
+            ->orderBy('event.event_date')
+            ->orderBy('event.event_id')
+            ->get(['profile_signup.user_id', 'event.event_class']);
+
+        $appearances = [];
+        foreach ($shared_events as $event) {
+            $appearances[$event->user_id] ??= self::tryFrom($event->event_class ?? '') ?? self::Corporate;
+        }
+        return $appearances;
     }
 
     private static function selectedEvent(): ?object

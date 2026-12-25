@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Appearance;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -134,6 +135,9 @@ class HomeController extends Controller
 
         //Log::debug("Finding unrated users for user '$logged_in_user_id'");
         $unrated_users = \App\Util::unrated_users( $logged_in_user->id, $logged_in_user->gender_of_match, $logged_in_user->hoping_to_find_love, $logged_in_user->share_info_with_favorites );
+        $enjoy_meeting_profiles = $number_photos && count($unrated_users) >= 3
+            ? $this->enjoyMeetingProfiles($logged_in_user->id, array_slice($unrated_users, 0, 6))
+            : [];
 
         //Log::debug("Unrated user count: ".count($unrated_users));
         if ($unrated_users) {
@@ -209,6 +213,7 @@ class HomeController extends Controller
             'wasteland_name_hyphenated'           => $wasteland_name_hyphenated,
             'number_photos'                       => $number_photos,
             'unrated_users'                       => $unrated_users,
+            'enjoy_meeting_profiles'              => $enjoy_meeting_profiles,
             'users_who_say_they_know_you'         => $users_who_say_they_know_you,
             'users_you_can_comment_on_but_havent' => $users_you_can_comment_on_but_havent,
             'matched_to_users'                    => $matched_to_users,
@@ -222,5 +227,27 @@ class HomeController extends Controller
             'leaderboard'                         => $leaderboard,
             'titles'                              => $titles,
         ]);
+    }
+
+    private function enjoyMeetingProfiles(int $viewer_id, array $candidates): array
+    {
+        $appearances = Appearance::forSharedUpcomingEvents($viewer_id, array_column($candidates, 'id'));
+        $event_profiles = Util::event_profiles_for_appearances($appearances);
+        $profiles = [];
+        foreach ($candidates as $candidate) {
+            $appearance = $appearances[$candidate->id] ?? null;
+            $event_profile = $appearance ? $event_profiles->get($candidate->id . ':' . $appearance->value) : null;
+            $profiles[] = [
+                'name' => $event_profile->name ?? $candidate->name,
+                'photo_url' => ($event_profile->number_photos ?? 0) > 0
+                    ? route('event-profile.photo', [
+                        'profile_id' => $candidate->id,
+                        'event_class' => $appearance->value,
+                        'photo_number' => 1,
+                    ], false)
+                    : "/profile-photo/{$candidate->id}/1",
+            ];
+        }
+        return $profiles;
     }
 }
