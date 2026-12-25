@@ -78,4 +78,8 @@
     @include('admin_password_reset', [])
 @endif
 
+@if ($default_profile_url)
+    <p><a href="{{ $default_profile_url }}">Show this person's default profile</a></p>
+@endif
+
 @endsection

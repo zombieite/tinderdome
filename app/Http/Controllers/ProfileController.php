@@ -195,22 +195,26 @@ class ProfileController extends Controller
         $appearance ??= $use_match_appearance
             ? (Appearance::tryFrom($match->event_class ?? '') ?? Appearance::Corporate)
             : Appearance::current();
-        $event_profile = Util::event_profile_query($profile->id, $appearance)
+        $show_default_profile = request()->query('default_profile') === '1';
+        $event_profile = $show_default_profile ? null : Util::event_profile_query($profile->id, $appearance)
             ->first(['name', 'description', 'how_to_find_me', 'number_photos']);
         $photo_appearance = ($event_profile->number_photos ?? 0) > 0 ? $appearance : null;
         $wasteland_name = $event_profile->name ?? $profile->name;
 
         if ($match && ($use_match_appearance || $match_event_id !== null)) {
-            $count_with_same_name = DB::table('attending')
+            $same_name_query = DB::table('attending')
                 ->join('users', 'users.id', '=', 'attending.user_id')
-                ->leftJoin('event_profiles', function ($join) use ($appearance) {
+                ->where('attending.event_id', $match->event_id)
+                ->where('users.id', '!=', $profile_id);
+            if ($show_default_profile) {
+                $same_name_query->where('users.name', $wasteland_name);
+            } else {
+                $same_name_query->leftJoin('event_profiles', function ($join) use ($appearance) {
                     $join->on('event_profiles.user_id', '=', 'users.id')
                         ->where('event_profiles.event_class', $appearance->value);
-                })
-                ->where('attending.event_id', $match->event_id)
-                ->where('users.id', '!=', $profile_id)
-                ->whereRaw('coalesce(event_profiles.name, convert(users.name using utf8mb4) collate utf8mb4_unicode_ci) = ?', [$wasteland_name])
-                ->count();
+                })->whereRaw('coalesce(event_profiles.name, convert(users.name using utf8mb4) collate utf8mb4_unicode_ci) = ?', [$wasteland_name]);
+            }
+            $count_with_same_name = $same_name_query->count();
         }
 
         $show_how_to_find_me                = ($is_my_match) || \App\Util::is_site_owner($profile_id) || \App\Util::is_site_owner($logged_in_user_id);
@@ -233,6 +237,7 @@ class ProfileController extends Controller
         $video_id                           = $profile->video_id;
 
         return view('profile', [
+            'default_profile_url'                => $event_profile ? request()->fullUrlWithQuery(['default_profile' => '1']) : null,
             'appearance_override'                => $appearance,
             'profile_id'                         => $profile_id,
             'wasteland_name'                     => $wasteland_name,
