@@ -28,7 +28,6 @@ CREATE TABLE users (
 	updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	last_active timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     profile_vetted INT,
-    admin_user INT,
     signup_code VARCHAR(255),
     video_id VARCHAR(255)
 );
