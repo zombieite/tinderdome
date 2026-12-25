@@ -67,11 +67,6 @@ class Util {
 
     private static function the_algorithm_sort($a, $b) {
 
-        // Move greylist users to the bottom because they are always everyone's worst match
-        if ($a->greylist - $b->greylist != 0) {
-            return $a->greylist - $b->greylist;
-        }
-
         // Put users with zero photos at the bottom
         if (($b->number_photos - $a->number_photos !== 0) && (($b->number_photos === 0) || ($a->number_photos === 0))) {
             return $b->number_photos - $a->number_photos;
@@ -174,7 +169,6 @@ class Util {
                 score,
                 random_ok,
                 number_photos,
-                greylist,
                 c1.choice user_looking_to_be_matcheds_rating_of_this_user,
                 c2.choice this_users_rating_of_user_looking_to_be_matched
             from
@@ -215,28 +209,14 @@ class Util {
                 $log_gender = $match->gender ? $match->gender : ' ';
                 $log_gender_of_match = $match->gender_of_match ? $match->gender_of_match : ' ';
                 $log_random_ok = $match->random_ok ? $match->random_ok : ' ';
-                $log_greylist = $match->greylist ? 'GREYLISTED' : '';
                 $log_user_looking_to_be_matcheds_rating_of_this_user = $match->user_looking_to_be_matcheds_rating_of_this_user ? $match->user_looking_to_be_matcheds_rating_of_this_user : ' ';
                 $log_this_users_rating_of_user_looking_to_be_matched = $match->this_users_rating_of_user_looking_to_be_matched ? $match->this_users_rating_of_user_looking_to_be_matched : ' ';
                 $log_user_id = $match->user_id;
                 $log_name = $match->name;
-                Log::debug("g:$log_gender gom:$log_gender_of_match lirateofthem:$log_user_looking_to_be_matcheds_rating_of_this_user theirrateofli:$log_this_users_rating_of_user_looking_to_be_matched rand:$log_random_ok name:$log_name - $log_user_id $log_greylist");
+                Log::debug("g:$log_gender gom:$log_gender_of_match lirateofthem:$log_user_looking_to_be_matcheds_rating_of_this_user theirrateofli:$log_this_users_rating_of_user_looking_to_be_matched rand:$log_random_ok name:$log_name - $log_user_id");
                 $logged_count++;
             }
 
-            // If user is greylisted, give them their worst match, and only match them to someone they've rated, to eliminate pleasant surprises
-            if ($logged_in_user->greylist) {
-                Log::debug("Matching greylisted user to worst match that is mutually rated");
-                // Skip anyone who hasn't rated the greylisted user from possibility of being matched to them just because they allow random match
-                foreach ($mutual_unmet_matches as $mutual_unmet_match) {
-                    if ($mutual_unmet_match->user_looking_to_be_matcheds_rating_of_this_user && $mutual_unmet_match->this_users_rating_of_user_looking_to_be_matched) {
-                        $my_match_user_id = $mutual_unmet_match->user_id;
-                    }
-                }
-            // else give them their best match
-            } else {
-                $my_match_user_id = $mutual_unmet_matches[0]->user_id;
-            }
         }
         return $mutual_unmet_matches;
     }
@@ -246,7 +226,6 @@ class Util {
         $user_scoring_data_result = DB::select('
             select
 				id,
-                greylist,
 				number_photos,
                 datediff(curdate(), users.created_at) days_since_signup
             from
@@ -269,10 +248,6 @@ class Util {
 		$missions_completed = \App\Util::missions_completed($user_id);
 
 		$score = 0;
-
-		if ($user_scoring_data->greylist) {
-			return $score;
-		}
 
         if ($user_scoring_data->number_photos === 0) {
 			return $score;

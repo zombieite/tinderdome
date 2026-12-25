@@ -77,21 +77,7 @@ class MatchController extends Controller
                     Log::debug("Already matched to $my_match_user_id");
                 } else {
                     $mutual_unmet_matches = \App\Util::the_algorithm($logged_in_user, $event_id);
-                    // If user is greylisted, give them their worst match, and only match them to someone they've rated, to eliminate pleasant surprises
-                    if ($logged_in_user->greylist) {
-                        Log::debug("Matching greylisted user to worst match that is mutually rated");
-                        // Skip anyone who hasn't rated the greylisted user from possibility of being matched to them just because they allow random match
-                        foreach ($mutual_unmet_matches as $mutual_unmet_match) {
-                            if ($mutual_unmet_match->user_looking_to_be_matcheds_rating_of_this_user && $mutual_unmet_match->this_users_rating_of_user_looking_to_be_matched) {
-                                $my_match_user_id = $mutual_unmet_match->user_id;
-                            }
-                        }
-                    // else give them their best match
-                    } else {
-                        if (sizeof($mutual_unmet_matches) > 0) {
-                            $my_match_user_id = $mutual_unmet_matches[0]->user_id;
-                        }
-                    }
+                    $my_match_user_id = $mutual_unmet_matches[0]->user_id ?? null;
                 }
                 if ($my_match_user_id) {
                     Log::debug("Attempting to match $logged_in_user_id to $my_match_user_id");
@@ -150,11 +136,6 @@ class MatchController extends Controller
     }
 
     private static function sort_matches($a, $b) {
-
-        // Move greylist users to the bottom because they are always everyone's worst match
-        if ($a->greylist - $b->greylist != 0) {
-            return $a->greylist - $b->greylist;
-        }
 
         // Put users with zero photos at the bottom
         if (($b->number_photos - $a->number_photos !== 0) && (($b->number_photos === 0) || ($a->number_photos === 0))) {
