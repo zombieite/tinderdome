@@ -670,8 +670,8 @@ class Util {
                 users
                 join choose their_choice on (their_choice.chooser_id = users.id and their_choice.chosen_id = ? and their_choice.choice = -1)
                 left join choose your_choice on (your_choice.chooser_id = ? and your_choice.chosen_id = users.id)
-                left join attending on (attending.user_id_of_match = 1469 and attending.user_id=users.id)
-				left join event on (attending.event_id = event.event_id and attending.user_id_of_match = ? and event.bounty_hunt = 1)
+                left join attending on (attending.user_id_of_match = ? and attending.user_id = users.id)
+                left join event on (attending.event_id = event.event_id and event.bounty_hunt = 1)
             where
                 users.id <> ?
                 and users.id > ?
