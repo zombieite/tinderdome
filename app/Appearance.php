@@ -65,13 +65,12 @@ enum Appearance: string
             return $attributes->get(self::class);
         }
 
-        // A signup takes priority over public events, including for private events.
+        // An event the viewer signed up for takes priority over other events.
         $event = DB::selectOne('
             select event.event_class, (attending.event_id is not null) as signed_up
             from event
             left join attending on attending.event_id = event.event_id and attending.user_id = ?
             where event.event_date >= curdate()
-                and (attending.event_id is not null or event.public = 1)
             order by signed_up desc, event.event_date, event.event_id
             limit 1
         ', [Auth::id()]);

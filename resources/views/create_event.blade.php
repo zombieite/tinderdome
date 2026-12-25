@@ -35,16 +35,6 @@
     <input id="bounty_hunt" name="bounty_hunt" type="checkbox" @if ($bounty_hunt) checked @endif>
     <br>Bounty hunt events are one-sided events, where you choose who to hunt, and someone else might choose you. Non-bounty-hunt events are You Are Awaited events, where both people are seeking out each other.
 
-    @if ($logged_in_user_can_create_public_missions)
-        <br><br>
-        <label for="public">Publicly visible event</label>
-        <input id="public" name="public" type="checkbox" @if ($public) checked @endif>
-        <br>If the event is publicly visible, anyone can see it on the homepage and anyone can sign up. If the event is not public, you must share a link to the event and you must approve or deny participants.
-    @else
-        <br><br>
-        This event will be a private event. You must share a link to the event and you must approve or deny participants.
-    @endif
-
     <br><br>
     <button id="submit" type="submit" class="yesyes">{{ $is_editing ? 'Save event' : 'Create event' }}</button>
 

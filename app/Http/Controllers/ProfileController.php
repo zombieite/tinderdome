@@ -603,7 +603,7 @@ class ProfileController extends Controller
         $event_name = $match ? $match->event_name : '';
         $bounty_hunt = $match ? (bool) $match->bounty_hunt : false;
         $event_class = $match->event_class
-            ?? DB::table('event')->where('event_id', $event_id)->where('public', 1)->value('event_class');
+            ?? DB::table('event')->where('event_id', $event_id)->value('event_class');
         $appearance = Appearance::tryFrom($event_class ?? '') ?? Appearance::Corporate;
 
         if ($match && $match->user_id_of_match) {
