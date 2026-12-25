@@ -154,6 +154,12 @@ class HomeController extends Controller
         $have_met_profiles = $number_photos
             ? $this->sharedEventProfileCards($logged_in_user->id, array_slice($users_who_say_they_know_you, 0, 6), 'user_id')
             : [];
+        $comment_profiles = [];
+        if ($number_photos && $users_you_can_comment_on_but_havent) {
+            $candidates = array_slice($users_you_can_comment_on_but_havent, 0, 6);
+            $appearances = array_fill_keys(array_column($candidates, 'user_id'), Appearance::current());
+            $comment_profiles = $this->profileCards($candidates, $appearances, 'user_id');
+        }
 
         $mutuals = [];
         if ($logged_in_user->share_info_with_favorites) {
@@ -240,6 +246,7 @@ class HomeController extends Controller
             'have_met_profiles'                   => $have_met_profiles,
             'users_who_say_they_know_you'         => $users_who_say_they_know_you,
             'users_you_can_comment_on_but_havent' => $users_you_can_comment_on_but_havent,
+            'comment_profiles'                    => $comment_profiles,
             'matched_to_users'                    => $matched_to_users,
             'mutuals'                             => $mutuals,
             'comments_to_approve'                 => $comments_to_approve,
@@ -255,16 +262,24 @@ class HomeController extends Controller
 
     private function sharedEventProfileCards(int $viewer_id, array $candidates, string $id_field = 'id'): array
     {
-        $candidates = array_filter($candidates, fn ($candidate) => $candidate->number_photos);
         $appearances = Appearance::forSharedUpcomingEvents($viewer_id, array_column($candidates, $id_field));
+        return $this->profileCards($candidates, $appearances, $id_field);
+    }
+
+    private function profileCards(array $candidates, array $appearances, string $id_field): array
+    {
         $event_profiles = Util::event_profiles_for_appearances($appearances);
         $profiles = [];
         foreach ($candidates as $candidate) {
+            if (!$candidate->number_photos) {
+                continue;
+            }
             $profile_id = $candidate->{$id_field};
             $appearance = $appearances[$profile_id] ?? null;
             $event_profile = $appearance ? $event_profiles->get($profile_id . ':' . $appearance->value) : null;
             $profiles[] = [
                 'user_id' => $profile_id,
+                'wasteland_name_hyphenated' => $candidate->wasteland_name_hyphenated ?? null,
                 'bounty_hunt_event' => $candidate->bounty_hunt_event ?? null,
                 'name' => $event_profile->name ?? $candidate->name,
                 'photo_url' => ($event_profile->number_photos ?? 0) > 0
