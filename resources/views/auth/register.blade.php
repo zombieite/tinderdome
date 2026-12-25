@@ -20,9 +20,9 @@
 	<p>To edit your default profile:</p>
 @endif
 
-@auth
+@if (Auth::user()?->number_photos && isset($event_profile_appearances) && $event_profile_appearances->containsStrict(\App\Appearance::current()))
 	<p><a href="{{ url('/image/upload') }}">Manage default photos</a></p>
-@endauth
+@endif
 
 <form method="POST" action="@guest {{ route('register') }} @endguest" enctype="multipart/form-data">
 {{ csrf_field() }}
