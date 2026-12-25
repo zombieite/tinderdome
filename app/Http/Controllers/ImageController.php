@@ -105,6 +105,7 @@ class ImageController extends Controller
 		$photos_updated            = false;
 		$max_filesize_mb           = 40;
 		$max_filesize              = $max_filesize_mb * 1024 * 1024;
+		$max_image_dimension       = 8192;
 
 		if (isset($_POST['delete'])) {
 			if (Util::delete_profile_photo_set($profile_id, $appearance)) {
@@ -136,6 +137,10 @@ class ImageController extends Controller
 							// Leave the existing photo set alone if the slot is invalid.
 						} elseif ($size > $max_filesize) {
 							$errors .= 'Image file is too large. Please <a href="https://duckduckgo.com/?q=online+image+resizer">resize it</a> and retry.';
+						} elseif (($dimensions = @getimagesize($uploaded_file)) === false) {
+							$errors = 'Could not read the image. Please try again with a valid image file.';
+						} elseif (max($dimensions[0], $dimensions[1]) > $max_image_dimension) {
+							$errors = "Images must be no more than $max_image_dimension pixels on either side. Please resize the image and try again.";
 						} else {
 							try {
 								// Decode the temporary upload before saving the profile photo.
@@ -189,6 +194,7 @@ class ImageController extends Controller
 			'number_photos'             => $number_photos,
 			'errors'                    => $errors,
 			'max_filesize_mb'           => $max_filesize_mb,
+			'max_image_dimension'      => $max_image_dimension,
 			'new_user'                  => $appearance === null && $new_user,
 			'event_appearance'          => $appearance,
 		]);
