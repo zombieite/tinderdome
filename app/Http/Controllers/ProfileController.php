@@ -326,7 +326,7 @@ class ProfileController extends Controller
                 'description' => $fields['description'] ?? '',
                 'how_to_find_me' => $fields['how_to_find_me'] ?? '',
             ], ['user_id', 'event_class'], ['name', 'description', 'how_to_find_me']);
-            DB::update('update users set updated_at = now() where id = ?', [$user->id]);
+            DB::update('update users set profile_vetted = null, updated_at = now() where id = ?', [$user->id]);
         });
 
         return redirect()->route('event-profile.edit', ['event_class' => $appearance->value])
