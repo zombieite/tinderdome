@@ -208,13 +208,53 @@ https://us-east-2.console.aws.amazon.com/ec2/v2/home?region=us-east-2#Instances:
 SIGNUP_CODE="<fill in current code>"
 # Appearance follows the earliest upcoming signup or, otherwise, the earliest upcoming event.
 # Use event_class wasteland, neotropolis, or corporate. Unknown classes and no upcoming event use corporate.
-# Upgrading
+# Updating the running YAA server (run one command at a time)
+# Confirm there is a current backup. Run the server commands as ec2-user.
+
+# 1. Amazon Linux, PHP-FPM, and Apache
 cat /etc/os-release
-sudo dnf check-update
-sudo dnf upgrade --releasever=<2023.12.20260710 for example> 
-sudo systemctl --failed
-sudo mv /etc/httpd/conf.d/ssl.conf /etc/httpd/conf.d/ssl.conf.disabled-new
+sudo dnf check-release-update
+# Replace this example with the target release listed by DNF.
+# No need to install intervening releases.
+yaa_release=2023.12.20261219
+sudo dnf upgrade --releasever="$yaa_release" --assumeno
+# Review the package changes, especially removals. "Operation aborted" is expected here.
+sudo dnf upgrade --releasever="$yaa_release"
+# Check before rebooting. An upgrade once restored the default SSL config,
+# causing a duplicate Listen 443 with 00-youareawaited-ssl.conf.
 sudo apachectl configtest
-sudo systemctl start httpd
+# Only if configtest reports a duplicate listener, check which active files define it:
+# sudo grep -nE '^[[:space:]]*Listen[[:space:]].*443' /etc/httpd/conf.d/*.conf
+# If the default ssl.conf was restored and duplicates the YAA listener, move it aside:
+# sudo mv -i /etc/httpd/conf.d/ssl.conf "/etc/httpd/conf.d/ssl.conf.disabled-$(date +%Y%m%d-%H%M%S)"
+# Run configtest again after any fix. Don't reboot until it says Syntax OK.
 sudo reboot
+# Reconnect over SSH, then check for failures and confirm the new kernel and packages.
+systemctl --failed
 uname -r
+rpm -q php8.4-fpm httpd mod_ssl
+# From your Mac, confirm the public homepage returns 200 over HTTPS.
+curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}\n' https://youareawaited.com/
+
+# 2. Composer dependencies (back on the server, without sudo)
+cd /var/www/html/tinderdome
+composer audit --no-dev
+# If there are advisories, replace this example list with the packages flagged by
+# the current audit. Reuse the same list for the preview and the actual update.
+yaa_packages=(laravel/framework guzzlehttp/guzzle league/commonmark nesbot/carbon vlucas/phpdotenv symfony/error-handler symfony/http-foundation symfony/http-kernel symfony/mailer symfony/mime symfony/routing)
+composer update --no-dev --with-all-dependencies --dry-run "${yaa_packages[@]}"
+# Review the plan before proceeding. The preview can still report the old advisories.
+yaa_lock_backup="/home/ec2-user/yaa-composer.lock.before-$(date +%Y%m%d-%H%M%S)"
+cp -i composer.lock "$yaa_lock_backup"
+php artisan down
+composer update --no-dev --with-all-dependencies "${yaa_packages[@]}"
+composer audit --no-dev
+php artisan optimize:clear
+# If the update or checks fail, investigate before bringing the site back up.
+# To roll back if necessary, restore the saved composer.lock, run
+# composer install --no-dev --optimize-autoloader, then run php artisan optimize:clear.
+php artisan up
+# From your Mac, check for HTTPS 200 again and confirm the site works.
+curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}\n' https://youareawaited.com/
+# Back on the server, verify PHP and extension requirements.
+composer check-platform-reqs --no-dev
